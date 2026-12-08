@@ -19,6 +19,20 @@ final class Browser: UIViewController, WKUIDelegate {
     var selected = 0
     var savedURLs: [String] = []
     var restoring = false
+    var showStatus: Bool { defaults.bool(forKey: "showStatus") }
+    var historyMode: String { defaults.string(forKey: "historyMode") ?? "manual" }
+    var historyDays: Int { max(1, defaults.object(forKey: "historyDays") as? Int ?? 30) }
+    func pruneHistory() {
+        guard historyMode == "auto" else { return }
+        let cutoff = Date().timeIntervalSince1970 - Double(historyDays) * 86400
+        var dates = defaults.dictionary(forKey: "historyDates") as? [String: Double] ?? [:]
+        let urls = (defaults.stringArray(forKey: "history") ?? []).filter { url in
+            if dates[url] == nil { dates[url] = Date().timeIntervalSince1970 }
+            return (dates[url] ?? 0) >= cutoff
+        }
+        defaults.set(urls, forKey: "history")
+        defaults.set(dates.filter { $0.value >= cutoff }, forKey: "historyDates")
+    }
     func persistSession() {
         guard !restoring, !tabs.isEmpty else { return }
         defaults.set(savedURLs, forKey: "sessionURLs")
@@ -32,7 +46,11 @@ final class Browser: UIViewController, WKUIDelegate {
             var history = defaults.stringArray(forKey: "history") ?? []
             history.removeAll { $0 == url.absoluteString }
             history.insert(url.absoluteString, at: 0)
-            defaults.set(Array(history.prefix(500)), forKey: "history")
+            defaults.set(history, forKey: "history")
+            var dates = defaults.dictionary(forKey: "historyDates") as? [String: Double] ?? [:]
+            dates[url.absoluteString] = Date().timeIntervalSince1970
+            defaults.set(dates, forKey: "historyDates")
+            pruneHistory()
         }
         persistSession()
     }
@@ -110,7 +128,7 @@ final class Browser: UIViewController, WKUIDelegate {
     let defaults = UserDefaults.standard
     var home: String { defaults.string(forKey: "home") ?? "https://midsubspace.com/phone" }
     var current: WKWebView { tabs[selected] }
-    override var prefersStatusBarHidden: Bool { true }
+    override var prefersStatusBarHidden: Bool { !showStatus }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
     override func viewDidLoad() {
@@ -200,7 +218,7 @@ final class Browser: UIViewController, WKUIDelegate {
         guard presentedViewController == nil else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         let panel = Panel(browser: self)
-        panel.modalPresentationStyle = .pageSheet
+        panel.modalPresentationStyle = .fullScreen
         if let sheet = panel.sheetPresentationController { sheet.detents = [.large()]; sheet.prefersGrabberVisible = true }
         present(panel, animated: true)
     }
@@ -211,6 +229,7 @@ final class Panel: UIViewController {
     unowned let browser: Browser
     let stack = UIStackView()
     var bookmarksOnly = false
+    var settingsOnly = false
     var folder = ""
     var query = ""
     var favoritesOnly = false
@@ -249,7 +268,7 @@ final class Panel: UIViewController {
         })
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel)); present(a, animated: true)
     }
-    override var prefersStatusBarHidden: Bool { true }
+    override var prefersStatusBarHidden: Bool { !browser.showStatus }
     init(browser: Browser) { self.browser = browser; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError() }
     override func viewDidLoad() {
@@ -296,6 +315,27 @@ final class Panel: UIViewController {
     }
     func render() {
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
+        if settingsOnly {
+            heading("Settings")
+            stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
+            stack.addArrangedSubview(button(browser.showStatus ? "Status bar: On" : "Status bar: Off", "iphone") { [weak self] in
+                guard let s = self else { return }
+                s.browser.defaults.set(!s.browser.showStatus, forKey: "showStatus")
+                s.setNeedsStatusBarAppearanceUpdate(); s.browser.setNeedsStatusBarAppearanceUpdate(); s.render()
+            })
+            stack.addArrangedSubview(button(browser.toolbarVisible ? "Browser toolbar: On" : "Browser toolbar: Off", "rectangle.bottomthird.inset.filled") { [weak self] in guard let s = self else { return }; s.browser.setToolbar(!s.browser.toolbarVisible); s.render() })
+            stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
+            heading("History retention")
+            for (mode, label) in [("manual", "Manual deletion only"), ("never", "Never delete"), ("auto", "Automatic deletion")] {
+                stack.addArrangedSubview(button(label, browser.historyMode == mode ? "checkmark.circle.fill" : "circle") { [weak self] in guard let s = self else { return }; s.browser.defaults.set(mode, forKey: "historyMode"); s.browser.pruneHistory(); s.render() })
+            }
+            if browser.historyMode == "auto" {
+                for days in [1, 7, 30, 90, 365] {
+                    stack.addArrangedSubview(button("After \(days) days", browser.historyDays == days ? "checkmark.circle.fill" : "circle") { [weak self] in guard let s = self else { return }; s.browser.defaults.set(days, forKey: "historyDays"); s.browser.pruneHistory(); s.render() })
+                }
+            }
+            return
+        }
         if !bookmarksOnly {
         heading("Stay Browser")
         stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) })
@@ -340,10 +380,19 @@ final class Panel: UIViewController {
             }, for: .valueChanged)
             stack.addArrangedSubview(modes)
             if historyOnly {
+                browser.pruneHistory()
                 for url in browser.defaults.stringArray(forKey: "history") ?? [] {
                     stack.addArrangedSubview(button(url, "clock") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, url); s.dismiss(animated: true) })
                 }
-                stack.addArrangedSubview(button("Clear history", "trash") { [weak self] in self?.browser.defaults.removeObject(forKey: "history"); self?.render() })
+                if browser.historyMode != "never" {
+                    stack.addArrangedSubview(button("Clear history", "trash") { [weak self] in
+                        guard let s = self else { return }
+                        let a = UIAlertController(title: "Clear all history?", message: nil, preferredStyle: .alert)
+                        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                        a.addAction(UIAlertAction(title: "Clear", style: .destructive) { _ in s.browser.defaults.removeObject(forKey: "history"); s.browser.defaults.removeObject(forKey: "historyDates"); s.render() })
+                        s.present(a, animated: true)
+                    })
+                }
                 return
             }
             row([button(favoritesOnly ? "All" : "Favorites", "star") { [weak self] in self?.favoritesOnly.toggle(); self?.render() }, button("Sort", "arrow.up.arrow.down") { [weak self] in self?.sorted.toggle(); self?.render() }])
@@ -382,15 +431,8 @@ final class Panel: UIViewController {
             stack.addArrangedSubview(r)
         }
         if bookmarksOnly { return }
-        heading("Settings")
-        stack.addArrangedSubview(button(browser.toolbarVisible ? "Hide browser toolbar" : "Show browser toolbar", "rectangle.bottomthird.inset.filled") { [weak self] in guard let s = self else { return }; s.browser.setToolbar(!s.browser.toolbarVisible); s.dismiss(animated: true) })
-        stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
-        let note = UILabel()
-        note.text = "Automatic refresh: Off\nTabs stay in memory while iOS permits.\nWhen toolbar is hidden, triple-tap the top-left corner to open controls."
-        note.numberOfLines = 0
-        note.textColor = .secondaryLabel
-        note.font = .systemFont(ofSize: 14)
-        stack.addArrangedSubview(note)
+        stack.addArrangedSubview(button("Settings", "gearshape") { [weak self] in self?.settingsOnly = true; self?.render() })
+        stack.addArrangedSubview(button("Browsing history", "clock") { [weak self] in self?.bookmarksOnly = true; self?.historyOnly = true; self?.render() })
     }
     func edit(_ index: Int?, name: String, url: String) {
         let a = UIAlertController(title: "Bookmark", message: nil, preferredStyle: .alert)
@@ -400,7 +442,17 @@ final class Panel: UIViewController {
         a.addAction(UIAlertAction(title: "Save", style: .default) { [weak self, weak a] _ in
             guard let s = self, let fields = a?.textFields, let n = fields[0].text, let u = fields[1].text, !n.isEmpty, !u.isEmpty else { return }
             let mark = Browser.Bookmark(name: n, url: u)
-            if let i = index { s.browser.bookmarks[i].name = n; s.browser.bookmarks[i].url = u } else { var item = mark; item.folder = s.folder; s.browser.bookmarks.append(item) }
+            if let i = index { s.browser.bookmarks[i].name = n; s.browser.bookmarks[i].url = u } else {
+                let p = UIAlertController(title: "Save bookmark to folder", message: "Root is the default destination.", preferredStyle: .alert)
+                for folder in [""] + s.folders {
+                    p.addAction(UIAlertAction(title: folder.isEmpty ? "Root (default)" : folder, style: .default) { _ in
+                        var item = mark; item.folder = folder; s.browser.bookmarks.append(item); s.browser.save(); s.render()
+                    })
+                }
+                p.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                s.present(p, animated: true)
+                return
+            }
             s.browser.save(); s.render()
         })
         present(a, animated: true)
