@@ -14,7 +14,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 }
 
 final class Browser: UIViewController, WKUIDelegate {
-    struct Bookmark: Codable { var name: String; var url: String }
+    struct Bookmark: Codable { var name: String; var url: String; var folder: String? = nil; var favorite: Bool? = nil; var icon: String? = nil }
     var tabs: [WKWebView] = []
     var selected = 0
     var savedURLs: [String] = []
@@ -205,6 +205,42 @@ final class Panel: UIViewController {
     unowned let browser: Browser
     let stack = UIStackView()
     var bookmarksOnly = false
+    var folder = ""
+    var query = ""
+    var favoritesOnly = false
+    var sorted = false
+    var folders: [String] {
+        get { browser.defaults.stringArray(forKey: "folders") ?? [] }
+        set { browser.defaults.set(newValue, forKey: "folders") }
+    }
+    func folderEdit(_ old: String? = nil) {
+        let a = UIAlertController(title: old == nil ? "New folder" : "Rename folder", message: nil, preferredStyle: .alert)
+        a.addTextField { $0.text = old?.components(separatedBy: "/").last }
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        a.addAction(UIAlertAction(title: "Save", style: .default) { [weak self, weak a] _ in
+            guard let s = self, let n = a?.textFields?.first?.text, !n.isEmpty, !n.contains("/") else { return }
+            let parent = old.map { $0.components(separatedBy: "/").dropLast().joined(separator: "/") } ?? s.folder
+            let p = parent.isEmpty ? n : parent + "/" + n
+            guard !s.folders.contains(p) else { return }
+            if let old = old {
+                s.folders = s.folders.map { $0 == old || $0.hasPrefix(old + "/") ? p + String($0.dropFirst(old.count)) : $0 }
+                for i in s.browser.bookmarks.indices { let f = s.browser.bookmarks[i].folder ?? ""; if f == old || f.hasPrefix(old + "/") { s.browser.bookmarks[i].folder = p + String(f.dropFirst(old.count)) } }
+            } else { s.folders.append(p) }
+            s.browser.save(); s.render()
+        })
+        present(a, animated: true)
+    }
+    func folderOptions(_ path: String) {
+        let a = UIAlertController(title: path, message: nil, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Rename", style: .default) { [weak self] _ in self?.folderEdit(path) })
+        a.addAction(UIAlertAction(title: "Delete folder, keep bookmarks", style: .destructive) { [weak self] _ in
+            guard let s = self else { return }
+            s.folders.removeAll { $0 == path || $0.hasPrefix(path + "/") }
+            for i in s.browser.bookmarks.indices { let f = s.browser.bookmarks[i].folder ?? ""; if f == path || f.hasPrefix(path + "/") { s.browser.bookmarks[i].folder = nil } }
+            s.browser.save(); s.render()
+        })
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel)); present(a, animated: true)
+    }
     override var prefersStatusBarHidden: Bool { true }
     init(browser: Browser) { self.browser = browser; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError() }
@@ -282,10 +318,36 @@ final class Panel: UIViewController {
         if bookmarksOnly { stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) }) }
         stack.addArrangedSubview(button("Bookmark current page", "star") { [weak self] in guard let s = self, let url = s.browser.current.url else { return }; s.edit(nil, name: s.browser.current.title ?? url.host ?? "Bookmark", url: url.absoluteString) })
         stack.addArrangedSubview(button("Add bookmark", "plus") { [weak self] in self?.edit(nil, name: "", url: "") })
-        for (i, mark) in browser.bookmarks.enumerated() {
+        if bookmarksOnly {
+            row([button(favoritesOnly ? "All" : "Favorites", "star") { [weak self] in self?.favoritesOnly.toggle(); self?.render() }, button("Sort", "arrow.up.arrow.down") { [weak self] in self?.sorted.toggle(); self?.render() }])
+            let search = UITextField()
+            search.placeholder = "Search bookmarks"
+            search.text = query
+            search.borderStyle = .roundedRect
+            search.returnKeyType = .search
+            search.heightAnchor.constraint(equalToConstant: 44).isActive = true
+            search.addAction(UIAction { [weak self, weak search] _ in self?.query = search?.text ?? ""; self?.render() }, for: .editingDidEndOnExit)
+            stack.addArrangedSubview(search)
+            if !folder.isEmpty { stack.addArrangedSubview(button(folder, "chevron.left") { [weak self] in guard let s = self else { return }; s.folder = s.folder.components(separatedBy: "/").dropLast().joined(separator: "/"); s.render() }) }
+            stack.addArrangedSubview(button("New folder", "folder.badge.plus") { [weak self] in self?.folderEdit() })
+            if !favoritesOnly {
+                for p in folders where p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder {
+                    row([button(p.components(separatedBy: "/").last ?? p, "folder") { [weak self] in self?.folder = p; self?.render() }, button("Options", "ellipsis") { [weak self] in self?.folderOptions(p) }])
+                }
+            }
+        }
+        var indices = Array(browser.bookmarks.indices)
+        if sorted { indices.sort { browser.bookmarks[$0].name.localizedCaseInsensitiveCompare(browser.bookmarks[$1].name) == .orderedAscending } }
+        for i in indices {
+            let mark = browser.bookmarks[i]
+            if bookmarksOnly {
+                if favoritesOnly && mark.favorite != true { continue }
+                if !favoritesOnly && query.isEmpty && (mark.folder ?? "") != folder { continue }
+                if !query.isEmpty && !(mark.name + " " + mark.url).localizedCaseInsensitiveContains(query) { continue }
+            }
             let r = UIStackView()
             r.spacing = 8
-            r.addArrangedSubview(button(mark.name, "bookmark") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, mark.url); s.dismiss(animated: true) })
+            r.addArrangedSubview(button(mark.name, mark.icon ?? (mark.favorite == true ? "star.fill" : "bookmark")) { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, mark.url); s.dismiss(animated: true) })
             let more = button("", "ellipsis") { [weak self] in self?.bookmarkOptions(i) }
             more.widthAnchor.constraint(equalToConstant: 55).isActive = true
             r.addArrangedSubview(more)
@@ -310,7 +372,7 @@ final class Panel: UIViewController {
         a.addAction(UIAlertAction(title: "Save", style: .default) { [weak self, weak a] _ in
             guard let s = self, let fields = a?.textFields, let n = fields[0].text, let u = fields[1].text, !n.isEmpty, !u.isEmpty else { return }
             let mark = Browser.Bookmark(name: n, url: u)
-            if let i = index { s.browser.bookmarks[i] = mark } else { s.browser.bookmarks.append(mark) }
+            if let i = index { s.browser.bookmarks[i].name = n; s.browser.bookmarks[i].url = u } else { var item = mark; item.folder = s.folder; s.browser.bookmarks.append(item) }
             s.browser.save(); s.render()
         })
         present(a, animated: true)
@@ -319,6 +381,19 @@ final class Panel: UIViewController {
         let mark = browser.bookmarks[i]
         let a = UIAlertController(title: mark.name, message: mark.url, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "Open in new tab", style: .default) { [weak self] _ in self?.browser.addTab(mark.url); self?.dismiss(animated: true) })
+        a.addAction(UIAlertAction(title: mark.favorite == true ? "Remove favorite" : "Add favorite", style: .default) { [weak self] _ in self?.browser.bookmarks[i].favorite = !(mark.favorite ?? false); self?.browser.save(); self?.render() })
+        a.addAction(UIAlertAction(title: "Move to folder", style: .default) { [weak self] _ in
+            guard let s = self else { return }
+            let p = UIAlertController(title: "Choose folder", message: nil, preferredStyle: .alert)
+            for f in [""] + s.folders { p.addAction(UIAlertAction(title: f.isEmpty ? "Root" : f, style: .default) { _ in s.browser.bookmarks[i].folder = f; s.browser.save(); s.render() }) }
+            p.addAction(UIAlertAction(title: "Cancel", style: .cancel)); s.present(p, animated: true)
+        })
+        a.addAction(UIAlertAction(title: "Change icon", style: .default) { [weak self] _ in
+            guard let s = self else { return }
+            let p = UIAlertController(title: "Icon", message: nil, preferredStyle: .alert)
+            for icon in ["bookmark", "globe", "infinity", "heart", "book", "gamecontroller", "film", "star"] { p.addAction(UIAlertAction(title: icon, style: .default) { _ in s.browser.bookmarks[i].icon = icon; s.browser.save(); s.render() }) }
+            p.addAction(UIAlertAction(title: "Cancel", style: .cancel)); s.present(p, animated: true)
+        })
         a.addAction(UIAlertAction(title: "Edit", style: .default) { [weak self] _ in self?.edit(i, name: mark.name, url: mark.url) })
         a.addAction(UIAlertAction(title: "Delete", style: .destructive) { [weak self] _ in self?.browser.bookmarks.remove(at: i); self?.browser.save(); self?.render() })
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
