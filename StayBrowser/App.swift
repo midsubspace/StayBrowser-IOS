@@ -28,6 +28,12 @@ final class Browser: UIViewController, WKUIDelegate {
     func recordURL(_ web: WKWebView) {
         guard let i = tabs.firstIndex(where: { $0 === web }), let url = web.url, let scheme = url.scheme, ["http", "https"].contains(scheme.lowercased()) else { return }
         savedURLs[i] = url.absoluteString
+        if !restoring {
+            var history = defaults.stringArray(forKey: "history") ?? []
+            history.removeAll { $0 == url.absoluteString }
+            history.insert(url.absoluteString, at: 0)
+            defaults.set(Array(history.prefix(500)), forKey: "history")
+        }
         persistSession()
     }
     let chrome = UIStackView()
@@ -208,6 +214,8 @@ final class Panel: UIViewController {
     var folder = ""
     var query = ""
     var favoritesOnly = false
+    var historyOnly = false
+    var foldersOnly = false
     var sorted = false
     var folders: [String] {
         get { browser.defaults.stringArray(forKey: "folders") ?? [] }
@@ -267,6 +275,9 @@ final class Panel: UIViewController {
         c.cornerStyle = .large
         c.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
         let b = UIButton(configuration: c, primaryAction: UIAction { _ in action() })
+        b.layer.cornerRadius = 12
+        b.layer.borderWidth = 1
+        b.layer.borderColor = UIColor.systemBlue.withAlphaComponent(0.25).cgColor
         b.contentHorizontalAlignment = .leading
         return b
     }
@@ -319,6 +330,22 @@ final class Panel: UIViewController {
         stack.addArrangedSubview(button("Bookmark current page", "star") { [weak self] in guard let s = self, let url = s.browser.current.url else { return }; s.edit(nil, name: s.browser.current.title ?? url.host ?? "Bookmark", url: url.absoluteString) })
         stack.addArrangedSubview(button("Add bookmark", "plus") { [weak self] in self?.edit(nil, name: "", url: "") })
         if bookmarksOnly {
+            let modes = UISegmentedControl(items: ["All", "Folders", "Favorites", "History"])
+            modes.selectedSegmentIndex = historyOnly ? 3 : favoritesOnly ? 2 : foldersOnly ? 1 : 0
+            modes.selectedSegmentTintColor = UIColor.systemBlue
+            modes.addAction(UIAction { [weak self, weak modes] _ in
+                guard let s = self else { return }
+                let i = modes?.selectedSegmentIndex ?? 0
+                s.historyOnly = i == 3; s.favoritesOnly = i == 2; s.foldersOnly = i == 1; s.folder = ""; s.render()
+            }, for: .valueChanged)
+            stack.addArrangedSubview(modes)
+            if historyOnly {
+                for url in browser.defaults.stringArray(forKey: "history") ?? [] {
+                    stack.addArrangedSubview(button(url, "clock") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, url); s.dismiss(animated: true) })
+                }
+                stack.addArrangedSubview(button("Clear history", "trash") { [weak self] in self?.browser.defaults.removeObject(forKey: "history"); self?.render() })
+                return
+            }
             row([button(favoritesOnly ? "All" : "Favorites", "star") { [weak self] in self?.favoritesOnly.toggle(); self?.render() }, button("Sort", "arrow.up.arrow.down") { [weak self] in self?.sorted.toggle(); self?.render() }])
             let search = UITextField()
             search.placeholder = "Search bookmarks"
@@ -332,7 +359,7 @@ final class Panel: UIViewController {
             stack.addArrangedSubview(button("New folder", "folder.badge.plus") { [weak self] in self?.folderEdit() })
             if !favoritesOnly {
                 for p in folders where p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder {
-                    row([button(p.components(separatedBy: "/").last ?? p, "folder") { [weak self] in self?.folder = p; self?.render() }, button("Options", "ellipsis") { [weak self] in self?.folderOptions(p) }])
+                    row([button(p.components(separatedBy: "/").last ?? p, "folder") { [weak self] in self?.folder = p; self?.foldersOnly = false; self?.render() }, button("Options", "ellipsis") { [weak self] in self?.folderOptions(p) }])
                 }
             }
         }
@@ -341,6 +368,7 @@ final class Panel: UIViewController {
         for i in indices {
             let mark = browser.bookmarks[i]
             if bookmarksOnly {
+                if foldersOnly { continue }
                 if favoritesOnly && mark.favorite != true { continue }
                 if !favoritesOnly && query.isEmpty && (mark.folder ?? "") != folder { continue }
                 if !query.isEmpty && !(mark.name + " " + mark.url).localizedCaseInsensitiveContains(query) { continue }
