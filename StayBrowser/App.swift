@@ -115,7 +115,13 @@ final class Browser: UIViewController, WKUIDelegate {
         }
         row.addArrangedSubview(icon("chevron.left", "Back") { [weak self] in self?.current.goBack() })
         row.addArrangedSubview(icon("chevron.right", "Forward") { [weak self] in self?.current.goForward() })
-        row.addArrangedSubview(icon("bookmark", "Bookmarks") { [weak self] in self?.showBookmarks() })
+        let bookmarkButton = icon("bookmark", "Bookmarks") { [weak self] in self?.showBookmarks() }
+        bookmarkButton.accessibilityHint = "Hold to bookmark the current page"
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(bookmarkCurrentPage(_:)))
+        hold.minimumPressDuration = 0.5
+        hold.cancelsTouchesInView = true
+        bookmarkButton.addGestureRecognizer(hold)
+        row.addArrangedSubview(bookmarkButton)
         tabButton.tintColor = .white
         tabButton.setImage(UIImage(systemName: "square.on.square"), for: .normal)
         tabButton.accessibilityLabel = "Tabs"
@@ -123,6 +129,30 @@ final class Browser: UIViewController, WKUIDelegate {
         row.addArrangedSubview(tabButton)
         row.addArrangedSubview(icon("ellipsis", "Menu") { [weak self] in self?.menu() })
         chrome.addArrangedSubview(row)
+    }
+    @objc func bookmarkCurrentPage(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began, presentedViewController == nil, !tabs.isEmpty, let url = current.url else { return }
+        let a = UIAlertController(title: "Bookmark current page", message: "Root is the default destination.", preferredStyle: .alert)
+        a.addTextField { $0.text = self.current.title ?? url.host ?? "Bookmark"; $0.placeholder = "Name" }
+        a.addTextField { $0.text = url.absoluteString; $0.placeholder = "URL"; $0.keyboardType = .URL }
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        a.addAction(UIAlertAction(title: "Save to Root", style: .default) { [weak self, weak a] _ in
+            guard let s = self, let n = a?.textFields?[0].text, let u = a?.textFields?[1].text, !n.isEmpty, !u.isEmpty else { return }
+            s.bookmarks.append(Bookmark(name: n, url: u)); s.save()
+        })
+        let folders = defaults.stringArray(forKey: "folders") ?? []
+        if !folders.isEmpty {
+            a.addAction(UIAlertAction(title: "Choose folder", style: .default) { [weak self, weak a] _ in
+                guard let s = self, let n = a?.textFields?[0].text, let u = a?.textFields?[1].text, !n.isEmpty, !u.isEmpty else { return }
+                let p = UIAlertController(title: "Save bookmark to folder", message: nil, preferredStyle: .alert)
+                for folder in folders {
+                    p.addAction(UIAlertAction(title: folder, style: .default) { _ in s.bookmarks.append(Bookmark(name: n, url: u, folder: folder)); s.save() })
+                }
+                p.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                s.present(p, animated: true)
+            })
+        }
+        present(a, animated: true)
     }
     var bookmarks: [Bookmark] = []
     let defaults = UserDefaults.standard
