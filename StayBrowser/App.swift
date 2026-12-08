@@ -58,7 +58,7 @@ final class Browser: UIViewController, WKUIDelegate {
     func setupChrome() {
         chrome.axis = .vertical
         chrome.spacing = 6
-        chrome.backgroundColor = UIColor(white: 0.08, alpha: 1)
+        chrome.backgroundColor = UIColor(red: 0.025, green: 0.055, blue: 0.09, alpha: 1)
         chrome.isLayoutMarginsRelativeArrangement = true
         chrome.layoutMargins = UIEdgeInsets(top: 8, left: 12, bottom: 4, right: 12)
         chrome.translatesAutoresizingMaskIntoConstraints = false
@@ -77,7 +77,7 @@ final class Browser: UIViewController, WKUIDelegate {
         addressField.leftViewMode = .always
         addressField.heightAnchor.constraint(equalToConstant: 44).isActive = true
         addressField.addTarget(self, action: #selector(goAddress), for: .editingDidEndOnExit)
-        chrome.addArrangedSubview(addressField)
+        // URL field is in the menu.
         let row = UIStackView()
         row.distribution = .fillEqually
         row.heightAnchor.constraint(equalToConstant: 48).isActive = true
@@ -91,7 +91,7 @@ final class Browser: UIViewController, WKUIDelegate {
         }
         row.addArrangedSubview(icon("chevron.left", "Back") { [weak self] in self?.current.goBack() })
         row.addArrangedSubview(icon("chevron.right", "Forward") { [weak self] in self?.current.goForward() })
-        row.addArrangedSubview(icon("house", "Home") { [weak self] in guard let s = self else { return }; s.navigate(s.current, s.home) })
+        row.addArrangedSubview(icon("bookmark", "Bookmarks") { [weak self] in self?.showBookmarks() })
         tabButton.tintColor = .white
         tabButton.setImage(UIImage(systemName: "square.on.square"), for: .normal)
         tabButton.accessibilityLabel = "Tabs"
@@ -183,6 +183,13 @@ final class Browser: UIViewController, WKUIDelegate {
         if let url = navigationAction.request.url { addTab(url.absoluteString) }
         return nil
     }
+    @objc func showBookmarks() {
+        guard presentedViewController == nil else { return }
+        let panel = Panel(browser: self)
+        panel.bookmarksOnly = true
+        panel.modalPresentationStyle = .fullScreen
+        present(panel, animated: true)
+    }
     @objc func menu() {
         guard presentedViewController == nil else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -197,6 +204,8 @@ final class Browser: UIViewController, WKUIDelegate {
 final class Panel: UIViewController {
     unowned let browser: Browser
     let stack = UIStackView()
+    var bookmarksOnly = false
+    override var prefersStatusBarHidden: Bool { true }
     init(browser: Browser) { self.browser = browser; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError() }
     override func viewDidLoad() {
@@ -217,7 +226,7 @@ final class Panel: UIViewController {
         c.title = title
         c.image = UIImage(systemName: icon)
         c.imagePadding = 10
-        c.baseBackgroundColor = UIColor(white: 0.14, alpha: 1)
+        c.baseBackgroundColor = UIColor(red: 0.045, green: 0.075, blue: 0.12, alpha: 1)
         c.baseForegroundColor = .white
         c.cornerStyle = .large
         c.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
@@ -240,6 +249,7 @@ final class Panel: UIViewController {
     }
     func render() {
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
+        if !bookmarksOnly {
         heading("Stay Browser")
         stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) })
         let field = UITextField()
@@ -267,7 +277,9 @@ final class Panel: UIViewController {
             r.addArrangedSubview(close)
             stack.addArrangedSubview(r)
         }
+        }
         heading("Bookmarks")
+        if bookmarksOnly { stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) }) }
         stack.addArrangedSubview(button("Bookmark current page", "star") { [weak self] in guard let s = self, let url = s.browser.current.url else { return }; s.edit(nil, name: s.browser.current.title ?? url.host ?? "Bookmark", url: url.absoluteString) })
         stack.addArrangedSubview(button("Add bookmark", "plus") { [weak self] in self?.edit(nil, name: "", url: "") })
         for (i, mark) in browser.bookmarks.enumerated() {
@@ -279,6 +291,7 @@ final class Panel: UIViewController {
             r.addArrangedSubview(more)
             stack.addArrangedSubview(r)
         }
+        if bookmarksOnly { return }
         heading("Settings")
         stack.addArrangedSubview(button(browser.toolbarVisible ? "Hide browser toolbar" : "Show browser toolbar", "rectangle.bottomthird.inset.filled") { [weak self] in guard let s = self else { return }; s.browser.setToolbar(!s.browser.toolbarVisible); s.dismiss(animated: true) })
         stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
