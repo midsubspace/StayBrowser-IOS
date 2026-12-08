@@ -14,6 +14,13 @@ jobs:
       - name: Generate Xcode project
         run: |
           brew install xcodegen
+          brew install librsvg
+          mkdir -p StayBrowser/Assets.xcassets/AppIcon.appiconset
+          rsvg-convert -w 1024 -h 1024 Branding/icon.svg -o StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          sips -s format jpeg StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png --out /tmp/icon.jpg
+          sips -s format png /tmp/icon.jpg --out StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          echo '{"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/Contents.json
+          echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/AppIcon.appiconset/Contents.json
           xcodegen generate
       - name: Compile unsigned application
         run: |
