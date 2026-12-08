@@ -17,6 +17,19 @@ final class Browser: UIViewController, WKUIDelegate {
     struct Bookmark: Codable { var name: String; var url: String }
     var tabs: [WKWebView] = []
     var selected = 0
+    var savedURLs: [String] = []
+    var restoring = false
+    func persistSession() {
+        guard !restoring, !tabs.isEmpty else { return }
+        defaults.set(savedURLs, forKey: "sessionURLs")
+        defaults.set(selected, forKey: "sessionSelected")
+    }
+    @objc func saveOnBackground() { persistSession() }
+    func recordURL(_ web: WKWebView) {
+        guard let i = tabs.firstIndex(where: { $0 === web }), let url = web.url, let scheme = url.scheme, ["http", "https"].contains(scheme.lowercased()) else { return }
+        savedURLs[i] = url.absoluteString
+        persistSession()
+    }
     let chrome = UIStackView()
     let addressField = UITextField()
     let tabButton = UIButton(type: .system)
@@ -107,13 +120,25 @@ final class Browser: UIViewController, WKUIDelegate {
         view.addSubview(corner)
         NSLayoutConstraint.activate([corner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), corner.leadingAnchor.constraint(equalTo: view.leadingAnchor), corner.widthAnchor.constraint(equalToConstant: 48), corner.heightAnchor.constraint(equalToConstant: 48)])
         corner.addGestureRecognizer(tap)
-        addTab(home)
+        let urls = defaults.stringArray(forKey: "sessionURLs") ?? []
+        let previous = defaults.integer(forKey: "sessionSelected")
+        restoring = true
+        for url in urls { addTab(url) }
+        if tabs.isEmpty { addTab(home) }
+        select(max(0, min(previous, tabs.count - 1)))
+        restoring = false
+        persistSession()
+        NotificationCenter.default.addObserver(self, selector: #selector(saveOnBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
         setToolbar(toolbarVisible)
     }
     func navigate(_ web: WKWebView, _ input: String) {
         let s = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let address = s.contains("://") ? s : "https://" + s
         guard let url = URL(string: address), let scheme = url.scheme, ["http","https"].contains(scheme.lowercased()), url.host != nil else { return }
+        if let i = tabs.firstIndex(where: { $0 === web }) {
+            savedURLs[i] = url.absoluteString
+            persistSession()
+        }
         web.load(URLRequest(url: url))
     }
     func addTab(_ url: String? = nil) {
@@ -127,21 +152,32 @@ final class Browser: UIViewController, WKUIDelegate {
         view.insertSubview(web, at: 0)
         NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: view.topAnchor), web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
         tabs.append(web)
-        observations.append(web.observe(\.url, options: [.new]) { [weak self] _, _ in DispatchQueue.main.async { self?.updateChrome() } })
+        savedURLs.append(url ?? home)
+        observations.append(web.observe(\.url, options: [.new]) { [weak self] observed, _ in
+            DispatchQueue.main.async { [weak self, weak observed] in
+                guard let s = self, let w = observed else { return }
+                s.recordURL(w)
+                s.updateChrome()
+            }
+        })
         setToolbar(toolbarVisible)
         select(tabs.count - 1)
         if let url = url { navigate(web, url) }
+        persistSession()
     }
     func select(_ index: Int) {
         selected = index
         for (i, web) in tabs.enumerated() { web.isHidden = i != index }
         updateChrome()
+        persistSession()
     }
     func close(_ index: Int) {
         observations.remove(at: index).invalidate()
         tabs.remove(at: index).removeFromSuperview()
+        savedURLs.remove(at: index)
+        selected = max(0, min(selected - (index < selected ? 1 : 0), tabs.count - 1))
         setToolbar(toolbarVisible)
-        if tabs.isEmpty { addTab(home) } else { select(max(0, min(selected - (index < selected ? 1 : 0), tabs.count - 1))) }
+        if tabs.isEmpty { addTab(home) } else { select(selected) }
     }
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let url = navigationAction.request.url { addTab(url.absoluteString) }
