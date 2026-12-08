@@ -133,7 +133,7 @@ final class Browser: UIViewController, WKUIDelegate {
     @objc func bookmarkCurrentPage(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, presentedViewController == nil, !tabs.isEmpty, let url = current.url else { return }
         let a = UIAlertController(title: "Bookmark current page", message: "Root is the default destination.", preferredStyle: .alert)
-        a.addTextField { $0.text = self.current.title ?? url.host ?? "Bookmark"; $0.placeholder = "Name" }
+        a.addTextField { $0.text = ""; $0.placeholder = "Name" }
         a.addTextField { $0.text = url.absoluteString; $0.placeholder = "URL"; $0.keyboardType = .URL }
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         a.addAction(UIAlertAction(title: "Save to Root", style: .default) { [weak self, weak a] _ in
@@ -397,7 +397,7 @@ final class Panel: UIViewController {
         }
         heading("Bookmarks")
         if bookmarksOnly { stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) }) }
-        stack.addArrangedSubview(button("Bookmark current page", "star") { [weak self] in guard let s = self, let url = s.browser.current.url else { return }; s.edit(nil, name: s.browser.current.title ?? url.host ?? "Bookmark", url: url.absoluteString) })
+        stack.addArrangedSubview(button("Bookmark current page", "star") { [weak self] in guard let s = self, let url = s.browser.current.url else { return }; s.edit(nil, name: "", url: url.absoluteString) })
         stack.addArrangedSubview(button("Add bookmark", "plus") { [weak self] in self?.edit(nil, name: "", url: "") })
         if bookmarksOnly {
             let modes = UISegmentedControl(items: ["All", "Folders", "Favorites", "History"])
