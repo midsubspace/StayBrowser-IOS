@@ -17,6 +17,76 @@ final class Browser: UIViewController, WKUIDelegate {
     struct Bookmark: Codable { var name: String; var url: String }
     var tabs: [WKWebView] = []
     var selected = 0
+    let chrome = UIStackView()
+    let addressField = UITextField()
+    let tabButton = UIButton(type: .system)
+    let corner = UIView()
+    var pageBottoms: [NSLayoutConstraint] = []
+    var observations: [NSKeyValueObservation] = []
+    var toolbarVisible: Bool { defaults.object(forKey: "toolbarVisible") as? Bool ?? true }
+    func setToolbar(_ visible: Bool) {
+        defaults.set(visible, forKey: "toolbarVisible")
+        chrome.isHidden = !visible
+        corner.isHidden = visible
+        for c in pageBottoms { c.isActive = false }
+        pageBottoms = tabs.map { $0.bottomAnchor.constraint(equalTo: visible ? chrome.topAnchor : view.bottomAnchor) }
+        NSLayoutConstraint.activate(pageBottoms)
+        updateChrome()
+    }
+    func updateChrome() {
+        guard !tabs.isEmpty else { return }
+        if !addressField.isFirstResponder { addressField.text = current.url?.absoluteString ?? "" }
+        tabButton.setTitle(" \(tabs.count)", for: .normal)
+    }
+    @objc func goAddress() {
+        navigate(current, addressField.text ?? "")
+        addressField.resignFirstResponder()
+    }
+    func setupChrome() {
+        chrome.axis = .vertical
+        chrome.spacing = 6
+        chrome.backgroundColor = UIColor(white: 0.08, alpha: 1)
+        chrome.isLayoutMarginsRelativeArrangement = true
+        chrome.layoutMargins = UIEdgeInsets(top: 8, left: 12, bottom: 4, right: 12)
+        chrome.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(chrome)
+        NSLayoutConstraint.activate([chrome.leadingAnchor.constraint(equalTo: view.leadingAnchor), chrome.trailingAnchor.constraint(equalTo: view.trailingAnchor), chrome.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)])
+        addressField.backgroundColor = UIColor(white: 0.18, alpha: 1)
+        addressField.layer.cornerRadius = 20
+        addressField.textColor = .white
+        addressField.placeholder = "Website address"
+        addressField.keyboardType = .URL
+        addressField.autocapitalizationType = .none
+        addressField.autocorrectionType = .no
+        addressField.returnKeyType = .go
+        addressField.clearButtonMode = .whileEditing
+        addressField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 14, height: 1))
+        addressField.leftViewMode = .always
+        addressField.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        addressField.addTarget(self, action: #selector(goAddress), for: .editingDidEndOnExit)
+        chrome.addArrangedSubview(addressField)
+        let row = UIStackView()
+        row.distribution = .fillEqually
+        row.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        func icon(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> UIButton {
+            let b = UIButton(type: .system)
+            b.tintColor = .white
+            b.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 21)), for: .normal)
+            b.accessibilityLabel = label
+            b.addAction(UIAction { _ in action() }, for: .touchUpInside)
+            return b
+        }
+        row.addArrangedSubview(icon("chevron.left", "Back") { [weak self] in self?.current.goBack() })
+        row.addArrangedSubview(icon("chevron.right", "Forward") { [weak self] in self?.current.goForward() })
+        row.addArrangedSubview(icon("house", "Home") { [weak self] in guard let s = self else { return }; s.navigate(s.current, s.home) })
+        tabButton.tintColor = .white
+        tabButton.setImage(UIImage(systemName: "square.on.square"), for: .normal)
+        tabButton.accessibilityLabel = "Tabs"
+        tabButton.addAction(UIAction { [weak self] _ in self?.menu() }, for: .touchUpInside)
+        row.addArrangedSubview(tabButton)
+        row.addArrangedSubview(icon("ellipsis", "Menu") { [weak self] in self?.menu() })
+        chrome.addArrangedSubview(row)
+    }
     var bookmarks: [Bookmark] = []
     let defaults = UserDefaults.standard
     var home: String { defaults.string(forKey: "home") ?? "https://midsubspace.com/phone" }
@@ -31,13 +101,14 @@ final class Browser: UIViewController, WKUIDelegate {
         if let data = defaults.data(forKey: "bookmarks"), let saved = try? JSONDecoder().decode([Bookmark].self, from: data) { bookmarks = saved }
         let tap = UITapGestureRecognizer(target: self, action: #selector(menu))
         tap.numberOfTapsRequired = 3
-        let corner = UIView()
+        setupChrome()
         corner.backgroundColor = .clear
         corner.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(corner)
         NSLayoutConstraint.activate([corner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), corner.leadingAnchor.constraint(equalTo: view.leadingAnchor), corner.widthAnchor.constraint(equalToConstant: 48), corner.heightAnchor.constraint(equalToConstant: 48)])
         corner.addGestureRecognizer(tap)
         addTab(home)
+        setToolbar(toolbarVisible)
     }
     func navigate(_ web: WKWebView, _ input: String) {
         let s = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -54,17 +125,22 @@ final class Browser: UIViewController, WKUIDelegate {
         web.allowsBackForwardNavigationGestures = true
         web.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(web, at: 0)
-        NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: view.topAnchor), web.bottomAnchor.constraint(equalTo: view.bottomAnchor), web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
+        NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: view.topAnchor), web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
         tabs.append(web)
+        observations.append(web.observe(\.url, options: [.new]) { [weak self] _, _ in DispatchQueue.main.async { self?.updateChrome() } })
+        setToolbar(toolbarVisible)
         select(tabs.count - 1)
         if let url = url { navigate(web, url) }
     }
     func select(_ index: Int) {
         selected = index
         for (i, web) in tabs.enumerated() { web.isHidden = i != index }
+        updateChrome()
     }
     func close(_ index: Int) {
+        observations.remove(at: index).invalidate()
         tabs.remove(at: index).removeFromSuperview()
+        setToolbar(toolbarVisible)
         if tabs.isEmpty { addTab(home) } else { select(max(0, min(selected - (index < selected ? 1 : 0), tabs.count - 1))) }
     }
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
@@ -168,9 +244,10 @@ final class Panel: UIViewController {
             stack.addArrangedSubview(r)
         }
         heading("Settings")
+        stack.addArrangedSubview(button(browser.toolbarVisible ? "Hide browser toolbar" : "Show browser toolbar", "rectangle.bottomthird.inset.filled") { [weak self] in guard let s = self else { return }; s.browser.setToolbar(!s.browser.toolbarVisible); s.dismiss(animated: true) })
         stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
         let note = UILabel()
-        note.text = "Automatic refresh: Off\nTabs stay in memory while iOS permits.\nTriple-tap the top-left corner to open controls."
+        note.text = "Automatic refresh: Off\nTabs stay in memory while iOS permits.\nWhen toolbar is hidden, triple-tap the top-left corner to open controls."
         note.numberOfLines = 0
         note.textColor = .secondaryLabel
         note.font = .systemFont(ofSize: 14)
