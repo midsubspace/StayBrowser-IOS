@@ -355,6 +355,24 @@ final class Panel: UIViewController {
             })
             stack.addArrangedSubview(button(browser.toolbarVisible ? "Browser toolbar: On" : "Browser toolbar: Off", "rectangle.bottomthird.inset.filled") { [weak self] in guard let s = self else { return }; s.browser.setToolbar(!s.browser.toolbarVisible); s.render() })
             stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
+            heading("Screen brightness")
+            let brightnessLabel = UILabel()
+            brightnessLabel.textColor = .white
+            brightnessLabel.font = .monospacedDigitSystemFont(ofSize: 16, weight: .medium)
+            brightnessLabel.text = "\(Int((UIScreen.main.brightness * 100).rounded()))%"
+            stack.addArrangedSubview(brightnessLabel)
+            let brightness = UISlider()
+            brightness.minimumValue = 0
+            brightness.maximumValue = 1
+            brightness.value = Float(UIScreen.main.brightness)
+            brightness.minimumTrackTintColor = .systemBlue
+            brightness.accessibilityLabel = "Screen brightness"
+            brightness.addAction(UIAction { [weak brightness, weak brightnessLabel] _ in
+                guard let value = brightness?.value else { return }
+                UIScreen.main.brightness = CGFloat(value)
+                brightnessLabel?.text = "\(Int((value * 100).rounded()))%"
+            }, for: .valueChanged)
+            stack.addArrangedSubview(brightness)
             heading("History retention")
             for (mode, label) in [("manual", "Manual deletion only"), ("never", "Never delete"), ("auto", "Automatic deletion")] {
                 stack.addArrangedSubview(button(label, browser.historyMode == mode ? "checkmark.circle.fill" : "circle") { [weak self] in guard let s = self else { return }; s.browser.defaults.set(mode, forKey: "historyMode"); s.browser.pruneHistory(); s.render() })
