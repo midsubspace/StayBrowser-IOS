@@ -6,6 +6,7 @@ final class Panel: UIViewController {
     let stack = UIStackView()
     var bookmarksOnly = false
     var settingsOnly = false
+    var settingsCategory: String? = nil
     var brightnessOnly = false
     var folder = ""
     var query = ""
