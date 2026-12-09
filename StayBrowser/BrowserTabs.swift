@@ -12,9 +12,16 @@ extension Browser {
         }
         web.load(URLRequest(url: url))
     }
-    func addTab(_ url: String? = nil, record: BrowserTabRecord? = nil) {
+    func addTab(_ url: String? = nil, record: BrowserTabRecord? = nil, isPrivate: Bool = false) {
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        let tabRecord = record ?? BrowserTabRecord(url: url ?? home)
+        if isPrivate {
+            if privateDataStore == nil { privateDataStore = .nonPersistent() }
+            config.websiteDataStore = privateDataStore ?? .nonPersistent()
+            privateTabIDs.insert(tabRecord.id)
+        } else {
+            config.websiteDataStore = .default()
+        }
         config.allowsInlineMediaPlayback = true
         let web = WKWebView(frame: .zero, configuration: config)
         web.uiDelegate = self
@@ -24,7 +31,7 @@ extension Browser {
         NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: view.topAnchor), web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
         tabs.append(web)
         savedURLs.append(url ?? home)
-        tabRecords.append(record ?? BrowserTabRecord(url: url ?? home))
+        tabRecords.append(tabRecord)
         observations.append(web.observe(\.url, options: [.new]) { [weak self] observed, _ in
             DispatchQueue.main.async { [weak self, weak observed] in
                 guard let s = self, let w = observed else { return }
@@ -47,13 +54,18 @@ extension Browser {
         observations.remove(at: index).invalidate()
         tabs.remove(at: index).removeFromSuperview()
         savedURLs.remove(at: index)
+        privateTabIDs.remove(tabRecords[index].id)
         tabRecords.remove(at: index)
+        if privateTabIDs.isEmpty { privateDataStore = nil }
         selected = max(0, min(selected - (index < selected ? 1 : 0), tabs.count - 1))
         setToolbar(toolbarVisible)
         if tabs.isEmpty { addTab(home) } else { select(selected) }
     }
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url { addTab(url.absoluteString) }
+        if let url = navigationAction.request.url {
+            let isPrivate = !webView.configuration.websiteDataStore.isPersistent
+            addTab(url.absoluteString, isPrivate: isPrivate)
+        }
         return nil
     }
 }
