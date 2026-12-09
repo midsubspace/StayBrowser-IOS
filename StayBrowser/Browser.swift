@@ -33,7 +33,7 @@ final class Browser: UIViewController, WKUIDelegate {
         super.viewDidLoad()
         overrideUserInterfaceStyle = .dark
         view.backgroundColor = .black
-        if let data = defaults.data(forKey: "bookmarks"), let saved = try? JSONDecoder().decode([Bookmark].self, from: data) { bookmarks = saved }
+        bookmarks = storage.loadBookmarks(Bookmark.self)
         let tap = UITapGestureRecognizer(target: self, action: #selector(menu))
         tap.numberOfTapsRequired = 3
         setupChrome()
@@ -68,6 +68,6 @@ final class Browser: UIViewController, WKUIDelegate {
         if let sheet = panel.sheetPresentationController { sheet.detents = [.large()]; sheet.prefersGrabberVisible = true }
         present(panel, animated: true)
     }
-    func save() { if let data = try? JSONEncoder().encode(bookmarks) { defaults.set(data, forKey: "bookmarks") } }
+    func save() { storage.saveBookmarks(bookmarks) }
 }
 
