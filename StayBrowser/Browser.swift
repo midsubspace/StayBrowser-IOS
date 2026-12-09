@@ -6,6 +6,9 @@ final class Browser: UIViewController, WKUIDelegate {
     var tabs: [WKWebView] = []
     var selected = 0
     var savedURLs: [String] = []
+    var tabRecords: [BrowserTabRecord] = []
+    lazy var storage = BrowserStorage(defaults: defaults)
+    lazy var websitePreferences = storage.loadWebsitePreferences()
     var restoring = false
     var showStatus: Bool { defaults.bool(forKey: "showStatus") }
     var historyMode: String { defaults.string(forKey: "historyMode") ?? "manual" }
@@ -37,10 +40,10 @@ final class Browser: UIViewController, WKUIDelegate {
         view.addSubview(corner)
         NSLayoutConstraint.activate([corner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), corner.leadingAnchor.constraint(equalTo: view.leadingAnchor), corner.widthAnchor.constraint(equalToConstant: 48), corner.heightAnchor.constraint(equalToConstant: 48)])
         corner.addGestureRecognizer(tap)
-        let urls = defaults.stringArray(forKey: "sessionURLs") ?? []
-        let previous = defaults.integer(forKey: "sessionSelected")
+        let session = storage.loadSession()
+        let previous = session.tabs.firstIndex { $0.id == session.selectedID } ?? 0
         restoring = true
-        for url in urls { addTab(url) }
+        for record in session.tabs { addTab(record.url, record: record) }
         if tabs.isEmpty { addTab(home) }
         select(max(0, min(previous, tabs.count - 1)))
         restoring = false
