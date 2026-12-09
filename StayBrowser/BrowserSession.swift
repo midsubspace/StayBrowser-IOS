@@ -3,7 +3,9 @@ import WebKit
 
 extension Browser {
     func persistSession() {
-        guard !restoring, !tabs.isEmpty else { return }
+        guard !restoring, !tabs.isEmpty, tabs.count == tabRecords.count, tabs.count == savedURLs.count, tabs.indices.contains(selected) else { return }
+        for i in tabRecords.indices { tabRecords[i].url = savedURLs[i] }
+        storage.saveSession(BrowserSessionRecord(tabs: tabRecords, selectedID: tabRecords[selected].id))
         defaults.set(savedURLs, forKey: "sessionURLs")
         defaults.set(selected, forKey: "sessionSelected")
     }
