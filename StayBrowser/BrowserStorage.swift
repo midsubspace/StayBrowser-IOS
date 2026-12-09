@@ -64,6 +64,12 @@ struct BrowserStorage {
         return !host.isEmpty
     }
 
+    static func persistentSession(tabs: [BrowserTabRecord], selectedID: UUID?, privateIDs: Set<UUID>) -> BrowserSessionRecord {
+        let regular = tabs.filter { !privateIDs.contains($0.id) }
+        let selection = regular.contains { $0.id == selectedID } ? selectedID : regular.last?.id
+        return BrowserSessionRecord(tabs: regular, selectedID: selection)
+    }
+
     static func validSession(_ record: BrowserSessionRecord) -> Bool {
         record.version == 1 &&
         Set(record.tabs.map { $0.id }).count == record.tabs.count &&
