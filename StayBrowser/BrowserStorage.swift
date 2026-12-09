@@ -37,7 +37,7 @@ struct BrowserStorage {
     func loadSession() -> BrowserSessionRecord {
         if let data = defaults.data(forKey: Self.sessionKey),
            let record = try? JSONDecoder().decode(BrowserSessionRecord.self, from: data),
-           record.version == 1, !record.tabs.isEmpty,
+           record.version == 1,
            Set(record.tabs.map { $0.id }).count == record.tabs.count {
             return record
         }
