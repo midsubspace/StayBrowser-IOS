@@ -7,6 +7,8 @@ final class Browser: UIViewController, WKUIDelegate {
     var selected = 0
     var savedURLs: [String] = []
     var tabRecords: [BrowserTabRecord] = []
+    var privateTabIDs: Set<UUID> = []
+    var privateDataStore: WKWebsiteDataStore? = nil
     lazy var storage = BrowserStorage(defaults: defaults)
     lazy var websitePreferences = storage.loadWebsitePreferences()
     var restoring = false
