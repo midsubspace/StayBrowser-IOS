@@ -1,0 +1,43 @@
+import Foundation
+
+let suite = "StayBrowserTests." + UUID().uuidString
+let defaults = UserDefaults(suiteName: suite)!
+defer { defaults.removePersistentDomain(forName: suite) }
+let storage = BrowserStorage(defaults: defaults)
+func check(_ condition: @autoclosure () -> Bool, _ name: String) {
+    guard condition() else { fatalError("FAIL: " + name) }
+    print("PASS: " + name)
+}
+defaults.set(["https://example.com", "invalid", "https://example.org"], forKey: "sessionURLs")
+defaults.set(2, forKey: "sessionSelected")
+let migrated = storage.loadSession()
+check(migrated.tabs.count == 2, "legacy migration filters invalid URLs")
+check(migrated.selectedID == migrated.tabs.last?.id, "legacy selected tab preserved")
+storage.saveSession(migrated)
+check(storage.loadSession().tabs.map { $0.id } == migrated.tabs.map { $0.id }, "stable tab IDs")
+let next = BrowserSessionRecord(tabs: [migrated.tabs[0]], selectedID: migrated.tabs[0].id)
+storage.saveSession(next)
+let corrupt = Data("broken".utf8)
+defaults.set(corrupt, forKey: BrowserStorage.sessionKey)
+check(storage.loadSession().tabs.count == 2, "previous session recovery")
+storage.saveSession(next)
+check(defaults.data(forKey: BrowserStorage.sessionKey + ".recovery") == corrupt, "corrupt record retained")
+check(!BrowserStorage.validSession(BrowserSessionRecord(tabs: [next.tabs[0], next.tabs[0]], selectedID: next.selectedID)), "duplicate IDs rejected")
+check(!BrowserStorage.validSession(BrowserSessionRecord(tabs: next.tabs, selectedID: UUID())), "invalid selection rejected")
+let empty = BrowserSessionRecord(tabs: [], selectedID: nil)
+storage.saveSession(empty)
+check(storage.loadSession().tabs.isEmpty, "empty session does not resurrect legacy URLs")
+struct BookmarkFixture: Codable, Equatable { var name: String; var url: String; var folder: String? }
+let bookmark = BookmarkFixture(name: "Example", url: "https://example.com", folder: "Reading")
+storage.saveBookmarks([bookmark])
+check(storage.loadBookmarks(BookmarkFixture.self) == [bookmark], "bookmark round trip")
+storage.saveBookmarks([BookmarkFixture]())
+defaults.set(corrupt, forKey: "bookmarks")
+check(storage.loadBookmarks(BookmarkFixture.self) == [bookmark], "bookmark recovery")
+let sites = WebsitePreferenceStore(sites: ["example.com": WebsitePreferences(textScale: 125)])
+storage.saveWebsitePreferences(sites)
+check(storage.loadWebsitePreferences().sites["example.com"]?.textScale == 125, "website preference round trip")
+storage.saveWebsitePreferences(WebsitePreferenceStore(sites: ["example.com": WebsitePreferences(textScale: 999)]))
+check(storage.loadWebsitePreferences().sites["example.com"]?.textScale == 125, "invalid text scale rejected")
+check(BrowserStorage.websiteKey(URL(string: "https://EXAMPLE.COM/path")!) == "example.com", "normalized host")
+print("Storage regression tests passed")
