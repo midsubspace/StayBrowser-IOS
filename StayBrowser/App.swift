@@ -127,7 +127,13 @@ final class Browser: UIViewController, WKUIDelegate {
         tabButton.accessibilityLabel = "Tabs"
         tabButton.addAction(UIAction { [weak self] _ in self?.menu() }, for: .touchUpInside)
         row.addArrangedSubview(tabButton)
-        row.addArrangedSubview(icon("ellipsis", "Menu") { [weak self] in self?.menu() })
+        let menuButton = icon("ellipsis", "Menu") { [weak self] in self?.menu() }
+        menuButton.accessibilityHint = "Hold for configurable quick action"
+        let menuHold = UILongPressGestureRecognizer(target: self, action: #selector(menuLongPress(_:)))
+        menuHold.minimumPressDuration = 0.5
+        menuHold.cancelsTouchesInView = true
+        menuButton.addGestureRecognizer(menuHold)
+        row.addArrangedSubview(menuButton)
         chrome.addArrangedSubview(row)
     }
     @objc func bookmarkCurrentPage(_ gesture: UILongPressGestureRecognizer) {
@@ -153,6 +159,35 @@ final class Browser: UIViewController, WKUIDelegate {
             })
         }
         present(a, animated: true)
+    }
+    var menuHoldAction: String { defaults.string(forKey: "menuHoldAction") ?? "brightness" }
+    @objc func menuLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began, presentedViewController == nil else { return }
+        switch menuHoldAction {
+        case "settings":
+            let panel = Panel(browser: self)
+            panel.settingsOnly = true
+            panel.modalPresentationStyle = .fullScreen
+            present(panel, animated: true)
+        case "bookmarks": showBookmarks()
+        case "history":
+            let panel = Panel(browser: self)
+            panel.bookmarksOnly = true
+            panel.historyOnly = true
+            panel.modalPresentationStyle = .fullScreen
+            present(panel, animated: true)
+        case "save": bookmarkCurrentPage(gesture)
+        case "refresh": current.reload()
+        case "home": navigate(current, home)
+        case "newtab": addTab(home)
+        case "none": break
+        default:
+            let panel = Panel(browser: self)
+            panel.brightnessOnly = true
+            panel.modalPresentationStyle = .overFullScreen
+            panel.modalPresentationCapturesStatusBarAppearance = true
+            present(panel, animated: true)
+        }
     }
     var bookmarks: [Bookmark] = []
     let defaults = UserDefaults.standard
@@ -260,6 +295,7 @@ final class Panel: UIViewController {
     let stack = UIStackView()
     var bookmarksOnly = false
     var settingsOnly = false
+    var brightnessOnly = false
     var folder = ""
     var query = ""
     var favoritesOnly = false
@@ -303,7 +339,7 @@ final class Panel: UIViewController {
     required init?(coder: NSCoder) { fatalError() }
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .black
+        view.backgroundColor = brightnessOnly ? UIColor.black.withAlphaComponent(0.88) : .black
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
@@ -345,6 +381,27 @@ final class Panel: UIViewController {
     }
     func render() {
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
+        if brightnessOnly {
+            heading("Screen brightness")
+            let label = UILabel()
+            label.textColor = .white
+            label.text = "\(Int((UIScreen.main.brightness * 100).rounded()))%"
+            stack.addArrangedSubview(label)
+            let slider = UISlider()
+            slider.minimumValue = 0
+            slider.maximumValue = 1
+            slider.value = Float(UIScreen.main.brightness)
+            slider.minimumTrackTintColor = .systemBlue
+            slider.accessibilityLabel = "Screen brightness"
+            slider.addAction(UIAction { [weak slider, weak label] _ in
+                guard let value = slider?.value else { return }
+                UIScreen.main.brightness = CGFloat(value)
+                label?.text = "\(Int((value * 100).rounded()))%"
+            }, for: .valueChanged)
+            stack.addArrangedSubview(slider)
+            stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) })
+            return
+        }
         if settingsOnly {
             heading("Settings")
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
@@ -355,6 +412,17 @@ final class Panel: UIViewController {
             })
             stack.addArrangedSubview(button(browser.toolbarVisible ? "Browser toolbar: On" : "Browser toolbar: Off", "rectangle.bottomthird.inset.filled") { [weak self] in guard let s = self else { return }; s.browser.setToolbar(!s.browser.toolbarVisible); s.render() })
             stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
+            let actions = [("brightness", "Screen brightness"), ("settings", "Settings"), ("bookmarks", "Bookmarks"), ("history", "Browsing history"), ("save", "Bookmark current page"), ("refresh", "Refresh page"), ("home", "Homepage"), ("newtab", "New tab"), ("none", "Disabled")]
+            let selectedAction = actions.first { $0.0 == browser.menuHoldAction }?.1 ?? "Screen brightness"
+            stack.addArrangedSubview(button("Menu long press: " + selectedAction, "hand.tap") { [weak self] in
+                guard let s = self else { return }
+                let a = UIAlertController(title: "Menu long press", message: "Choose what holding the three-dot button does.", preferredStyle: .alert)
+                for (key, title) in actions {
+                    a.addAction(UIAlertAction(title: title, style: .default) { _ in s.browser.defaults.set(key, forKey: "menuHoldAction"); s.render() })
+                }
+                a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                s.present(a, animated: true)
+            })
             heading("Screen brightness")
             let brightnessLabel = UILabel()
             brightnessLabel.textColor = .white
