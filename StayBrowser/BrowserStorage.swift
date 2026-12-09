@@ -34,35 +34,79 @@ struct BrowserStorage {
     static let sessionKey = "structuredSession.v1"
     static let sitesKey = "websitePreferences.v1"
 
+    private func decode<T: Decodable>(_ type: T.Type, key: String, valid: (T) -> Bool) -> T? {
+        guard let data = defaults.data(forKey: key),
+              let value = try? JSONDecoder().decode(type, from: data),
+              valid(value) else { return nil }
+        return value
+    }
+
+    private func recover<T: Decodable>(_ type: T.Type, key: String, valid: (T) -> Bool) -> T? {
+        if let value = decode(type, key: key, valid: valid) { return value }
+        return decode(type, key: key + ".previous", valid: valid)
+    }
+
+    private func write<T: Codable>(_ value: T, key: String, valid: (T) -> Bool) {
+        guard valid(value), let data = try? JSONEncoder().encode(value) else { return }
+        if let old = defaults.data(forKey: key), old != data {
+            if decode(T.self, key: key, valid: valid) != nil {
+                defaults.set(old, forKey: key + ".previous")
+            } else if defaults.data(forKey: key + ".recovery") == nil {
+                defaults.set(old, forKey: key + ".recovery")
+            }
+        }
+        defaults.set(data, forKey: key)
+    }
+
+    static func validURL(_ value: String) -> Bool {
+        guard let url = URL(string: value), let scheme = url.scheme?.lowercased(),
+              ["http", "https"].contains(scheme), let host = url.host else { return false }
+        return !host.isEmpty
+    }
+
+    static func validSession(_ record: BrowserSessionRecord) -> Bool {
+        record.version == 1 &&
+        Set(record.tabs.map { $0.id }).count == record.tabs.count &&
+        record.tabs.allSatisfy { validURL($0.url) } &&
+        (record.tabs.isEmpty ? record.selectedID == nil : record.tabs.contains { $0.id == record.selectedID })
+    }
+
     func loadSession() -> BrowserSessionRecord {
-        if let data = defaults.data(forKey: Self.sessionKey),
-           let record = try? JSONDecoder().decode(BrowserSessionRecord.self, from: data),
-           record.version == 1,
-           Set(record.tabs.map { $0.id }).count == record.tabs.count {
+        if let record = recover(BrowserSessionRecord.self, key: Self.sessionKey, valid: Self.validSession) {
             return record
         }
-        let tabs = (defaults.stringArray(forKey: "sessionURLs") ?? []).map { BrowserTabRecord(url: $0) }
-        let index = max(0, min(defaults.integer(forKey: "sessionSelected"), tabs.count - 1))
+        let urls = defaults.stringArray(forKey: "sessionURLs") ?? []
+        let selected = defaults.integer(forKey: "sessionSelected")
+        let indexed = urls.enumerated().filter { Self.validURL($0.element) }
+        let tabs = indexed.map { BrowserTabRecord(url: $0.element) }
+        let index = indexed.firstIndex { $0.offset == selected } ?? 0
         return BrowserSessionRecord(tabs: tabs, selectedID: tabs.isEmpty ? nil : tabs[index].id)
     }
 
     func saveSession(_ record: BrowserSessionRecord) {
-        if let data = try? JSONEncoder().encode(record) {
-            defaults.set(data, forKey: Self.sessionKey)
+        write(record, key: Self.sessionKey, valid: Self.validSession)
+    }
+
+    static func validSites(_ record: WebsitePreferenceStore) -> Bool {
+        record.version == 1 && record.sites.allSatisfy { entry in
+            !entry.key.isEmpty && (entry.value.textScale.map { $0.isFinite && (50...200).contains($0) } ?? true)
         }
     }
 
     func loadWebsitePreferences() -> WebsitePreferenceStore {
-        guard let data = defaults.data(forKey: Self.sitesKey),
-              let record = try? JSONDecoder().decode(WebsitePreferenceStore.self, from: data),
-              record.version == 1 else { return WebsitePreferenceStore() }
-        return record
+        recover(WebsitePreferenceStore.self, key: Self.sitesKey, valid: Self.validSites) ?? WebsitePreferenceStore()
     }
 
     func saveWebsitePreferences(_ record: WebsitePreferenceStore) {
-        if let data = try? JSONEncoder().encode(record) {
-            defaults.set(data, forKey: Self.sitesKey)
-        }
+        write(record, key: Self.sitesKey, valid: Self.validSites)
+    }
+
+    func loadBookmarks<T: Codable>(_ type: T.Type) -> [T] {
+        recover([T].self, key: "bookmarks", valid: { _ in true }) ?? []
+    }
+
+    func saveBookmarks<T: Codable>(_ bookmarks: [T]) {
+        write(bookmarks, key: "bookmarks", valid: { _ in true })
     }
 
     static func websiteKey(_ url: URL) -> String? {
