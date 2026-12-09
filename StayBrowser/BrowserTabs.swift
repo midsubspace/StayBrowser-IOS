@@ -12,7 +12,7 @@ extension Browser {
         }
         web.load(URLRequest(url: url))
     }
-    func addTab(_ url: String? = nil) {
+    func addTab(_ url: String? = nil, record: BrowserTabRecord? = nil) {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
@@ -24,6 +24,7 @@ extension Browser {
         NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: view.topAnchor), web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
         tabs.append(web)
         savedURLs.append(url ?? home)
+        tabRecords.append(record ?? BrowserTabRecord(url: url ?? home))
         observations.append(web.observe(\.url, options: [.new]) { [weak self] observed, _ in
             DispatchQueue.main.async { [weak self, weak observed] in
                 guard let s = self, let w = observed else { return }
@@ -46,6 +47,7 @@ extension Browser {
         observations.remove(at: index).invalidate()
         tabs.remove(at: index).removeFromSuperview()
         savedURLs.remove(at: index)
+        tabRecords.remove(at: index)
         selected = max(0, min(selected - (index < selected ? 1 : 0), tabs.count - 1))
         setToolbar(toolbarVisible)
         if tabs.isEmpty { addTab(home) } else { select(selected) }
