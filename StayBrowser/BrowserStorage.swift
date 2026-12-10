@@ -8,6 +8,12 @@ struct BrowserTabRecord: Codable {
     var groupID: UUID? = nil
 }
 
+struct BrowserTabGroup: Codable {
+    var id = UUID()
+    var name: String
+    var icon: String = "folder"
+}
+
 struct BrowserSessionRecord: Codable {
     var version: Int = 1
     var tabs: [BrowserTabRecord]
@@ -113,6 +119,17 @@ struct BrowserStorage {
 
     func saveBookmarks<T: Codable>(_ bookmarks: [T]) {
         write(bookmarks, key: "bookmarks", valid: { _ in true })
+    }
+
+    static func validGroups(_ groups: [BrowserTabGroup]) -> Bool {
+        Set(groups.map { $0.id }).count == groups.count &&
+        groups.allSatisfy { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !$0.icon.isEmpty }
+    }
+    func loadGroups() -> [BrowserTabGroup] {
+        recover([BrowserTabGroup].self, key: "tabGroups.v1", valid: Self.validGroups) ?? []
+    }
+    func saveGroups(_ groups: [BrowserTabGroup]) {
+        write(groups, key: "tabGroups.v1", valid: Self.validGroups)
     }
 
     static func websiteKey(_ url: URL) -> String? {
