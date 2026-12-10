@@ -47,3 +47,22 @@ check(filtered.selectedID == next.tabs[0].id, "private selection replaced")
 let privateOnly = BrowserStorage.persistentSession(tabs: [privateTab], selectedID: privateTab.id, privateIDs: [privateTab.id])
 check(privateOnly.tabs.isEmpty && privateOnly.selectedID == nil, "private-only session excluded")
 print("Storage regression tests passed")
+
+let standard = NavigationConfiguration.standard()
+check(standard.valid && standard.buttons.count == 5, "default navigation preserved")
+check(standard.binding(.bookmarks).hold == .save, "bookmark hold preserved")
+defaults.set("history", forKey: "menuHoldAction")
+check(NavigationConfiguration.load(defaults).binding(.menu).hold == .history, "legacy menu hold migrated")
+var navigation = standard
+navigation.buttons.append(.init(button: .quick, tap: .quick, hold: .volume))
+check(navigation.save(defaults), "quick controls configuration saves")
+check(NavigationConfiguration.load(defaults).binding(.quick).hold == .volume, "custom action round trip")
+navigation.buttons.removeAll { $0.tap == .menu }
+check(!navigation.save(defaults), "menu lockout rejected")
+navigation = standard
+navigation.buttons.append(standard.buttons[0])
+check(!navigation.valid, "duplicate toolbar buttons rejected")
+check(NavigationConfiguration.load(defaults).binding(.quick).tap == .quick, "invalid save preserves configuration")
+defaults.set(corrupt, forKey: NavigationConfiguration.key)
+check(NavigationConfiguration.load(defaults).valid, "corrupt navigation fallback")
+print("Navigation regression tests passed")
