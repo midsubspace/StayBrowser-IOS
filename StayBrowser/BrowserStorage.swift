@@ -5,6 +5,8 @@ struct BrowserTabRecord: Codable {
     var url: String
     var title: String? = nil
     var customName: String? = nil
+    var scrollX: Double? = nil
+    var scrollY: Double? = nil
     var pinned: Bool = false
     var groupID: UUID? = nil
 }
