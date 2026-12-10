@@ -32,6 +32,7 @@ final class Browser: UIViewController, WKUIDelegate, UIGestureRecognizerDelegate
     var pageTops: [NSLayoutConstraint] = []
     var toolbarAppearance: ToolbarAppearance { ToolbarAppearance.load(defaults) }
     var pageBottoms: [NSLayoutConstraint] = []
+    var titleObservations: [NSKeyValueObservation] = []
     var observations: [NSKeyValueObservation] = []
     var toolbarVisible: Bool { defaults.object(forKey: "toolbarVisible") as? Bool ?? true }
     var bookmarks: [Bookmark] = []
