@@ -77,8 +77,9 @@ extension Browser {
             present(panel, animated: true)
         case .save: showBookmarkCurrentPage()
         case .refresh: current.reload()
-        case .home: navigate(current, home)
-        case .newtab: addTab(home)
+        case .home: navigate(current, currentIsPrivate ? searchPreferences.homepage(true) : home)
+        case .newtab: if currentIsPrivate { newPrivateTab() } else { addTab(home) }
+        case .privateTab: newPrivateTab()
         case .fullscreen: setToolbar(!toolbarVisible)
         case .closeTab: requestClose(selected, from: self)
         case .copyURL: UIPasteboard.general.string = current.url?.absoluteString
@@ -102,12 +103,7 @@ extension Browser {
             a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
             a.addAction(UIAlertAction(title: "Go", style: .default) { [weak self, weak a] _ in
                 guard let s = self, let input = a?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !input.isEmpty else { return }
-                if input.contains("://") || (input.contains(".") && !input.contains(" ")) { s.navigate(s.current, input) }
-                else {
-                    var components = URLComponents(string: "https://www.google.com/search")
-                    components?.queryItems = [URLQueryItem(name: "q", value: input)]
-                    if let url = components?.url { s.navigate(s.current, url.absoluteString) }
-                }
+                s.searchOrNavigate(input)
             })
             present(a, animated: true)
         case .volume:
