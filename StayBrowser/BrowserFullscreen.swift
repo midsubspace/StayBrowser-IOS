@@ -31,6 +31,7 @@ extension Browser {
         floatingButton.center = CGPoint(x: safe.minX + half + max(0, safe.width - floatingSize) * x,
                                        y: safe.minY + half + max(0, safe.height - floatingSize) * y)
         view.bringSubviewToFront(floatingButton)
+        if corner.superview != nil && !corner.isHidden { view.bringSubviewToFront(corner) }
     }
     @objc func moveFloatingNavigation(_ gesture: UIPanGestureRecognizer) {
         let safe = view.bounds.inset(by: view.safeAreaInsets)
@@ -47,7 +48,7 @@ extension Browser {
         pendingToolbarHide = nil
     }
     @objc func trackBrowserScroll(_ gesture: UIPanGestureRecognizer) {
-        guard autoHideToolbar, toolbarVisible, presentedViewController == nil,
+        guard gesture.numberOfTouches <= 1, autoHideToolbar, toolbarVisible, presentedViewController == nil,
               tabs.indices.contains(selected), gesture.view === current.scrollView else { return }
         if gesture.state == .began { scrollDirection = 0; cancelAutoHide() }
         guard gesture.state == .changed else { return }
