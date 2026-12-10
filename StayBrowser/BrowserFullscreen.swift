@@ -8,6 +8,20 @@ extension Browser {
     var floatingSize: CGFloat { CGFloat(defaults.object(forKey: "floatingSize") as? Double ?? 48) }
     var floatingOpacity: CGFloat { CGFloat(defaults.object(forKey: "floatingOpacity") as? Double ?? 0.8) }
 
+    var floatingHoldAction: NavigationAction { NavigationAction(rawValue: defaults.string(forKey: "floatingHoldAction") ?? "") ?? .quick }
+    func configureFloatingHold() {
+        for recognizer in floatingButton.gestureRecognizers ?? [] where recognizer is UILongPressGestureRecognizer { floatingButton.removeGestureRecognizer(recognizer) }
+        floatingButton.accessibilityHint = floatingHoldAction == .none ? nil : "Hold: " + floatingHoldAction.title
+        guard floatingHoldAction != .none else { return }
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(floatingHold(_:)))
+        hold.minimumPressDuration = gestureHoldDuration
+        hold.cancelsTouchesInView = true
+        floatingButton.addGestureRecognizer(hold)
+    }
+    @objc func floatingHold(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        performAction(floatingHoldAction.rawValue)
+    }
     func setupFloatingNavigation() {
         floatingButton.setImage(UIImage(systemName: "ellipsis"), for: .normal)
         floatingButton.tintColor = .white
@@ -15,12 +29,14 @@ extension Browser {
         floatingButton.accessibilityLabel = "Open browser menu"
         floatingButton.addTarget(self, action: #selector(revealNavigation), for: .touchUpInside)
         floatingButton.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(moveFloatingNavigation(_:))))
+        configureFloatingHold()
         view.addSubview(floatingButton)
         updateFloatingNavigation()
     }
     func updateFloatingNavigation() {
         guard floatingButton.superview != nil else { return }
         floatingButton.isHidden = !floatingEnabled || !chrome.isHidden
+        floatingButton.setImage(UIImage(systemName: currentIsPrivate ? "eye.slash" : "ellipsis"), for: .normal)
         floatingButton.alpha = floatingOpacity
         floatingButton.bounds = CGRect(x: 0, y: 0, width: floatingSize, height: floatingSize)
         floatingButton.layer.cornerRadius = floatingSize / 2
