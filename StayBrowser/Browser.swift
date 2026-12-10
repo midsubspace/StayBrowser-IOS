@@ -1,7 +1,7 @@
 import UIKit
 import WebKit
 
-final class Browser: UIViewController, WKUIDelegate, UIGestureRecognizerDelegate {
+final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGestureRecognizerDelegate {
     struct Bookmark: Codable { var name: String; var url: String; var folder: String? = nil; var favorite: Bool? = nil; var icon: String? = nil }
     var tabs: [WKWebView] = []
     var selected = 0
@@ -11,6 +11,7 @@ final class Browser: UIViewController, WKUIDelegate, UIGestureRecognizerDelegate
     var privateDataStore: WKWebsiteDataStore? = nil
     lazy var storage = BrowserStorage(defaults: defaults)
     lazy var websitePreferences = storage.loadWebsitePreferences()
+    var pendingScroll: [ObjectIdentifier: CGPoint] = [:]
     var restoring = false
     var showStatus: Bool { defaults.bool(forKey: "showStatus") }
     var historyMode: String { defaults.string(forKey: "historyMode") ?? "manual" }
