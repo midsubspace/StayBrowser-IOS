@@ -68,7 +68,10 @@ extension Browser {
     func close(_ index: Int, allowPinned: Bool = false) {
         guard tabRecords.indices.contains(index), allowPinned || !tabRecords[index].pinned else { return }
         observations.remove(at: index).invalidate()
-        tabs.remove(at: index).removeFromSuperview()
+        let removed = tabs.remove(at: index)
+        removed.stopLoading()
+        removed.uiDelegate = nil
+        removed.removeFromSuperview()
         savedURLs.remove(at: index)
         privateTabIDs.remove(tabRecords[index].id)
         tabRecords.remove(at: index)
