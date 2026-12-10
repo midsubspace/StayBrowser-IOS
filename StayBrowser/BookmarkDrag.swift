@@ -29,6 +29,10 @@ extension Panel {
     }
 }
 final class BookmarkDropCard: UIView, UIDragInteractionDelegate, UIDropInteractionDelegate {
+    private var edgeTimer: Timer?
+    private weak var edgeScroll: UIScrollView?
+    private var edgeDelta: CGFloat = 0
+    deinit { edgeTimer?.invalidate() }
     let item: String
     var onDrop: ((String, String) -> Void)?
     init(content: UIView, item: String) {
@@ -41,8 +45,12 @@ final class BookmarkDropCard: UIView, UIDragInteractionDelegate, UIDropInteracti
     func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool { session.localDragSession != nil && session.items.first?.localObject is String }
     func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
         var v = superview
-        while let a = v { if let scroll = a as? UIScrollView { let y = session.location(in: scroll).y - scroll.contentOffset.y; let delta: CGFloat = y < 60 ? -10 : y > scroll.bounds.height - 60 ? 10 : 0; scroll.contentOffset.y = min(max(-scroll.adjustedContentInset.top, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom), max(-scroll.adjustedContentInset.top, scroll.contentOffset.y + delta)); break }; v = a.superview }
+        while let a = v { if let scroll = a as? UIScrollView { let y = session.location(in: scroll).y - scroll.contentOffset.y; let delta: CGFloat = y < 60 ? -10 : y > scroll.bounds.height - 60 ? 10 : 0; edgeScroll = scroll; edgeDelta = delta; if edgeTimer == nil { edgeTimer = Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { [weak self] _ in guard let s = self, let scroll = s.edgeScroll else { return }; let low = -scroll.adjustedContentInset.top; let high = max(low, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom); scroll.contentOffset.y = min(high, max(low, scroll.contentOffset.y + s.edgeDelta)) } }; break }; v = a.superview }
         return UIDropProposal(operation: .move)
     }
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnter session: UIDropSession) { layer.borderWidth = 2; layer.borderColor = UIColor.systemBlue.cgColor }
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidExit session: UIDropSession) { stopEdge() }
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnd session: UIDropSession) { stopEdge() }
+    func stopEdge() { edgeTimer?.invalidate(); edgeTimer = nil; edgeDelta = 0; layer.borderWidth = 0 }
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) { guard let source = session.items.first?.localObject as? String else { return }; DispatchQueue.main.async { [weak self] in guard let s = self else { return }; s.onDrop?(source, s.item) } }
 }
