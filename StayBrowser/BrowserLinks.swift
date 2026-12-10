@@ -28,7 +28,7 @@ extension Browser {
               navigationAction.request.httpMethod == nil || navigationAction.request.httpMethod == "GET" else { decisionHandler(.allow); return }
         let ordinary = defaults.string(forKey: "ordinaryLinkBehavior") ?? "current"
         let external = defaults.string(forKey: "externalLinkBehavior") ?? "current"
-        let behavior = url.host != webView.url?.host && external != "current" ? external : ordinary
+        let behavior = url.host != webView.url?.host && defaults.object(forKey: "externalLinkBehavior") != nil ? external : ordinary
         guard behavior != "current" else { decisionHandler(.allow); return }
         decisionHandler(.cancel); routeLink(url, source: webView, behavior: behavior)
     }
