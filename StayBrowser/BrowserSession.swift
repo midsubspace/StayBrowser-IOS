@@ -24,6 +24,7 @@ extension Browser {
             var dates = defaults.dictionary(forKey: "historyDates") as? [String: Double] ?? [:]
             dates[url.absoluteString] = Date().timeIntervalSince1970
             defaults.set(dates, forKey: "historyDates")
+            recordHistoryTitle(web)
             pruneHistory()
         }
         persistSession()
