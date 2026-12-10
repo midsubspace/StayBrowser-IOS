@@ -23,22 +23,35 @@ extension Panel {
     }
     func renderSettings() {
         guard let category = settingsCategory else {
+            if !liveSearchRefresh {
+                let search = UISearchBar(); search.placeholder = "Search settings"; search.text = settingsQuery; search.searchTextField.clearButtonMode = .always
+                search.searchTextField.addAction(UIAction { [weak self, weak search] _ in self?.settingsQuery = search?.text ?? ""; self?.refreshSearchResults() }, for: .editingChanged)
+                tabHeader.addArrangedSubview(search)
+            }
             heading("Settings")
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
-            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Tab manager", "square.on.square"), ("Startup and links", "arrow.up.right.square"), ("Bookmark manager", "bookmark"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
+            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Tab manager", "square.on.square"), ("Startup and sessions", "arrow.up.right.square"), ("Link behavior", "link"), ("Bookmark manager", "bookmark"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock"), ("About Stay Browser", "info.circle")] {
+                let keywords = ["General":"homepage", "Tab manager":"pin group drag grid list scroll", "Bookmark manager":"folder sort drag favorite", "Startup and sessions":"restore recovery scroll archive", "Link behavior":"popup external private background long press", "About Stay Browser":"changelog privacy data collection terms roadmap known issues developer version", "History":"retention delete", "Full screen":"scroll floating hide", "Device controls":"brightness volume flashlight orientation"]
+                if !settingsQuery.isEmpty && !(title + " " + (keywords[title] ?? "")).localizedCaseInsensitiveContains(settingsQuery) { continue }
                 stack.addArrangedSubview(button(title, icon) { [weak self] in self?.settingsCategory = title; self?.render() })
             }
             return
         }
         heading(category)
         stack.addArrangedSubview(button("Back to settings", "chevron.left") { [weak self] in self?.settingsCategory = nil; self?.render() })
+        if category.hasPrefix("About: ") { if let doc = Self.aboutDocuments.first(where: { "About: " + $0.0 == category }) { aboutText(doc.1) }; return }
         switch category {
+        case "About Stay Browser": renderAbout()
+        case "Link behavior": renderCompactLinks()
         case "Bookmark manager":
             renderMarkAppearance()
-        case "Startup and links":
+            managerToggle("Compact list", key: "compactMarkList")
+        case "Startup and links", "Startup and sessions":
             renderStartupLinks()
         case "Tab manager":
             renderTabAppearance()
+            managerToggle("Compact list", key: "compactTabList")
+            managerToggle("Full-width pinned cards", key: "widePinnedCards")
             let expanded = browser.defaults.bool(forKey: "expandedTabHeader")
             stack.addArrangedSubview(button(expanded ? "Header: Expanded" : "Header: Compact", "rectangle.topthird.inset.filled") { [weak self] in self?.browser.defaults.set(!expanded, forKey: "expandedTabHeader"); self?.render() })
         case "Search engines":
@@ -180,23 +193,8 @@ extension Panel {
         stack.addArrangedSubview(button("Previous session", "clock.arrow.circlepath") { [weak self] in self?.showArchivedTabs() })
         let scroll = browser.defaults.bool(forKey: "restoreTabScroll")
         stack.addArrangedSubview(button(scroll ? "Duplicate scroll position: On" : "Duplicate scroll position: Off", "arrow.up.arrow.down") { [weak self] in self?.browser.defaults.set(!scroll, forKey: "restoreTabScroll"); self?.render() })
-        for (key, title) in [("ordinaryLinkBehavior", "Ordinary hyperlinks"), ("externalLinkBehavior", "External website links"), ("bookmarkLinkBehavior", "Bookmark links"), ("historyLinkBehavior", "History links")] {
-            heading(title)
-            for (value, name) in [("current", "Current tab"), ("foreground", "New foreground tab"), ("background", "New background tab"), ("private", "New private tab"), ("ask", "Ask every time")] {
-                let current = browser.defaults.string(forKey: key) ?? "current"
-                stack.addArrangedSubview(button(name, current == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: key); self?.render() })
-            }
-        }
         let sessionScroll = browser.defaults.bool(forKey: "restoreSessionScroll")
         stack.addArrangedSubview(button(sessionScroll ? "Restore session scroll: On" : "Restore session scroll: Off", "arrow.up.arrow.down") { [weak self] in self?.browser.defaults.set(!sessionScroll, forKey: "restoreSessionScroll"); self?.render() })
-        heading("Links requesting a new window")
-        for (value, title) in [("foreground", "New foreground tab"), ("background", "New background tab"), ("current", "Current tab"), ("private", "New private tab"), ("ask", "Ask every time")] {
-            stack.addArrangedSubview(button(title, (browser.defaults.string(forKey: "popupBehavior") ?? "foreground") == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: "popupBehavior"); self?.render() })
-        }
-        heading("Long-pressed links")
-        for (value, title) in [("system", "Standard iOS menu"), ("current", "Current tab"), ("foreground", "New foreground tab"), ("background", "New background tab"), ("private", "New private tab"), ("ask", "Ask every time")] {
-            stack.addArrangedSubview(button(title, (browser.defaults.string(forKey: "holdLinkBehavior") ?? "system") == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: "holdLinkBehavior"); self?.render() })
-        }
         stack.addArrangedSubview(button("Reset startup and link settings", "arrow.counterclockwise") { [weak self] in
             guard let s = self else { return }; for key in ["startupMode", "startupFirstTab", "popupBehavior", "ordinaryLinkBehavior", "externalLinkBehavior", "bookmarkLinkBehavior", "historyLinkBehavior", "restoreTabScroll", "restoreSessionScroll", "holdLinkBehavior"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
         })
