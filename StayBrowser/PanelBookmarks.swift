@@ -37,26 +37,29 @@ extension Panel {
             tabBarRow([button("Parent", "arrow.up") { [weak self] in self?.folder = parent; self?.render() }, crumb], in: tabHeader)
         }
         tabBarRow([button("Add", "plus") { [weak self] in self?.edit(nil, name: "", url: "") }, button("Folder", "folder.badge.plus") { [weak self] in self?.folderEdit() }], in: tabFooter)
-        tabBarRow([button(sorted ? "A–Z" : "Sort", "arrow.up.arrow.down") { [weak self] in self?.sorted.toggle(); self?.render() }, button("Done", "checkmark") { [weak self] in self?.dismiss(animated: true) }], in: tabFooter)
+        let manage = button("Manage", "ellipsis") {}
+        manage.menu = UIMenu(children: [UIAction(title: markReordering ? "Finish reordering" : "Reorder items") { [weak self] _ in self?.markReordering.toggle(); self?.browser.defaults.set("Manual", forKey: "markSort"); self?.render() }, UIMenu(title: "Sort", children: ["Manual","A–Z","Z–A","Newest","Oldest","Favorites","Domain","Count"].map { mode in UIAction(title: mode, state: markSort == mode ? .on : .off) { [weak self] _ in self?.browser.defaults.set(mode, forKey: "markSort"); self?.render() } })])
+        manage.showsMenuAsPrimaryAction = true
+        tabBarRow([manage, button("Done", "checkmark") { [weak self] in self?.dismiss(animated: true) }], in: tabFooter)
         }
         var cards: [UIView] = []
         if !favoritesOnly {
-            for p in folders where query.isEmpty ? p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder : p.localizedCaseInsensitiveContains(query) {
+            for p in orderedFolders where query.isEmpty ? p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder : p.localizedCaseInsensitiveContains(query) {
                 let count = browser.bookmarks.filter { let f = $0.folder ?? ""; return f == p || f.hasPrefix(p + "/") }.count
-                let card = markCard(title: p.components(separatedBy: "/").last ?? p, subtitle: markFlag("markCounts") ? "\(count) bookmarks" : "", icon: "folder.fill", favorite: false, open: { [weak self] in self?.folder = p; self?.foldersOnly = false; self?.render() }, options: { [weak self] in self?.folderOptions(p) })
+                let card = markCard(title: p.components(separatedBy: "/").last ?? p, subtitle: markFlag("markCounts") ? "\(count) bookmarks" : "", icon: folderIcon(p), favorite: false, open: { [weak self] in self?.folder = p; self?.foldersOnly = false; self?.query = ""; self?.render() }, options: { [weak self] in self?.folderOptions(p) }, menu: folderMenu(p))
                 cards.append(bookmarkDragCard(card, item: "folder:" + p))
             }
         }
         var indices = Array(browser.bookmarks.indices)
-        if sorted { indices.sort { browser.bookmarks[$0].name.localizedCaseInsensitiveCompare(browser.bookmarks[$1].name) == .orderedAscending } }
+        indices = orderedMarks(indices)
         for i in indices {
             let m = browser.bookmarks[i]
             if favoritesOnly && m.favorite != true { continue }
             if !favoritesOnly && query.isEmpty && (foldersOnly || (m.folder ?? "") != folder) { continue }
-            if !query.isEmpty && !(m.name + " " + m.url).localizedCaseInsensitiveContains(query) { continue }
+            if !query.isEmpty && !(m.name + " " + m.url + " " + (m.folder ?? "")).localizedCaseInsensitiveContains(query) { continue }
             let card = markCard(title: m.name, subtitle: markFlag("markDomains") ? (URL(string: m.url)?.host ?? m.url) : "", icon: m.icon ?? "bookmark", favorite: m.favorite == true, open: { [weak self] in
                 self?.openManagedLink(m.url, key: "bookmarkLinkBehavior")
-            }, options: { [weak self] in self?.bookmarkOptions(i) })
+            }, options: { [weak self] in self?.bookmarkOptions(i) }, menu: bookmarkMenu(i))
             cards.append(bookmarkDragCard(card, item: "mark:" + String(i)))
         }
         if !folder.isEmpty && query.isEmpty {
@@ -72,7 +75,7 @@ extension Panel {
             stack.addArrangedSubview(r)
         }
     }
-    func markCard(title: String, subtitle: String, icon: String, favorite: Bool, open: @escaping () -> Void, options: @escaping () -> Void) -> UIView {
+    func markCard(title: String, subtitle: String, icon: String, favorite: Bool, open: @escaping () -> Void, options: @escaping () -> Void, menu: UIMenu? = nil) -> UIView {
         let card = UIStackView(); card.axis = .vertical; card.spacing = markLayout == 2 && browser.defaults.bool(forKey: "compactMarkList") ? 0 : 4
         card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 6, left: 10, bottom: 8, right: 10)
         let contrast = browser.defaults.bool(forKey: "markContrast")
@@ -84,6 +87,7 @@ extension Panel {
         symbol.widthAnchor.constraint(equalToConstant: size).isActive = true; symbol.heightAnchor.constraint(equalToConstant: size).isActive = true
         let badge = UILabel(); badge.text = favorite ? "★" : ""; badge.textColor = .white
         let more = tabIcon("ellipsis", "Options for " + title, action: options)
+        if let menu = menu { more.menu = menu; more.showsMenuAsPrimaryAction = true }
         card.addArrangedSubview(UIStackView(arrangedSubviews: [symbol, badge, UIView(), more]))
         var c = UIButton.Configuration.plain(); c.title = title; c.baseForegroundColor = .white
         c.contentInsets = .zero
@@ -94,8 +98,7 @@ extension Panel {
         let b = UIButton(configuration: c, primaryAction: UIAction { _ in open() })
         b.contentHorizontalAlignment = .leading; b.titleLabel?.numberOfLines = 2; b.titleLabel?.lineBreakMode = .byTruncatingTail
         b.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        b.menu = UIMenu(children: [UIAction(title: "Options", image: UIImage(systemName: "ellipsis")) { _ in options() }])
-        b.showsMenuAsPrimaryAction = false
+
         card.addArrangedSubview(b)
         if !subtitle.isEmpty {
             let l = UILabel(); l.text = subtitle; l.textColor = contrast ? .white : UIColor(white: 0.82, alpha: 1); l.font = .systemFont(ofSize: 12); l.lineBreakMode = .byTruncatingTail
