@@ -4,11 +4,13 @@ class BookmarkSheet: UIViewController {
     override var prefersStatusBarHidden: Bool { !UserDefaults.standard.bool(forKey: "showStatus") }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     let content = UIStackView()
+    let footer = UIStackView()
     override func viewDidLoad() {
         super.viewDidLoad(); overrideUserInterfaceStyle = .dark; view.backgroundColor = .black
         let scroll = UIScrollView(); scroll.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(scroll)
+        footer.axis = .horizontal; footer.spacing = 8; footer.distribution = .fillEqually; footer.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(footer)
         content.axis = .vertical; content.spacing = 12; content.translatesAutoresizingMaskIntoConstraints = false; scroll.addSubview(content)
-        NSLayoutConstraint.activate([scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12), scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor), scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor), content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor), content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20), content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 16), content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -16), content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32)])
+        NSLayoutConstraint.activate([scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12), scroll.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -8), footer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -8), footer.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16), footer.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16), scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor), content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor), content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20), content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 16), content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -16), content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32)])
     }
     func label(_ title: String) { let l = UILabel(); l.text = title; l.font = .systemFont(ofSize: content.arrangedSubviews.isEmpty ? 26 : 16, weight: .semibold); l.textColor = .white; l.numberOfLines = 0; content.addArrangedSubview(l) }
     @discardableResult func action(_ title: String, _ symbol: String, _ run: @escaping () -> Void) -> UIButton {
@@ -58,31 +60,64 @@ final class FolderBrowser: BookmarkSheet {
     unowned let browser: Browser
     var path: String
     let selected: (String) -> Void
+    let excluded: String?
+    var tree = false
+    var expanded = Set<String>()
+    var layout = 2
+    let destinationLabel = UILabel()
     let results = UIStackView()
     let search = UISearchBar()
-    init(browser: Browser, initial: String, selected: @escaping (String) -> Void) { self.browser = browser; path = initial; self.selected = selected; super.init(nibName: nil, bundle: nil) }
+    init(browser: Browser, initial: String, excluding: String? = nil, selected: @escaping (String) -> Void) { self.browser = browser; path = initial; self.excluded = excluding; self.selected = selected; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError() }
     var folders: [String] { browser.defaults.stringArray(forKey: "folders") ?? [] }
     override func viewDidLoad() {
-        super.viewDidLoad(); label("Choose destination"); search.placeholder = "Search folders"; content.addArrangedSubview(search)
+        super.viewDidLoad(); label("Choose destination"); layout = min(2, max(0, browser.defaults.object(forKey: "folderPickerLayout") as? Int ?? 2)); search.placeholder = "Search folders"; content.addArrangedSubview(search)
         search.searchTextField.addAction(UIAction { [weak self] _ in self?.refresh() }, for: .editingChanged)
+        let layouts = UISegmentedControl(items: ["Grid","Large","List"]); layouts.selectedSegmentIndex = layout
+        layouts.addAction(UIAction { [weak self, weak layouts] _ in guard let s = self else { return }; s.layout = layouts?.selectedSegmentIndex ?? 2; s.browser.defaults.set(s.layout, forKey: "folderPickerLayout"); s.refresh() }, for: .valueChanged); content.addArrangedSubview(layouts)
+        let treeButton = action("Browse / Tree", "list.bullet.indent") { [weak self] in self?.tree.toggle(); self?.refresh() }
+        treeButton.accessibilityHint = "Switch between folder browsing and expandable tree"
+        destinationLabel.textColor = .white; destinationLabel.numberOfLines = 0; content.addArrangedSubview(destinationLabel)
         results.axis = .vertical; results.spacing = 8; content.addArrangedSubview(results)
         action("New folder", "folder.badge.plus") { [weak self] in self?.newFolder() }
-        action("Select here", "checkmark") { [weak self] in guard let s = self else { return }; s.dismiss(animated: true) { s.selected(s.path) } }
-        action("Cancel", "xmark") { [weak self] in self?.dismiss(animated: true) }; refresh()
+        let select = action("Select here", "checkmark") { [weak self] in guard let s = self, s.allowed(s.path) else { return }; s.dismiss(animated: true) { s.selected(s.path) } }
+        let cancel = action("Cancel", "xmark") { [weak self] in self?.dismiss(animated: true) }
+        for b in [cancel, select] { content.removeArrangedSubview(b); b.removeFromSuperview(); footer.addArrangedSubview(b) }; refresh()
     }
+    func allowed(_ target: String) -> Bool { guard let excluded = excluded else { return true }; return target != excluded && !target.hasPrefix(excluded + "/") }
     func refresh() {
         for v in results.arrangedSubviews { results.removeArrangedSubview(v); v.removeFromSuperview() }
-        func item(_ title: String, _ target: String) { var c = UIButton.Configuration.filled(); c.title = title; c.image = UIImage(systemName: target == path ? "checkmark.circle.fill" : "folder"); c.baseBackgroundColor = UIColor(white: 0.18, alpha: 1); c.baseForegroundColor = .white; let b = UIButton(configuration: c, primaryAction: UIAction { [weak self] _ in self?.path = target; self?.search.text = ""; self?.refresh() }); results.addArrangedSubview(b) }
-        item("Root", ""); if !path.isEmpty { item("Parent folder", path.split(separator: "/").dropLast().joined(separator: "/")); var ancestor = ""; for part in path.split(separator: "/") { ancestor += (ancestor.isEmpty ? "" : "/") + String(part); item("› " + ancestor, ancestor) } }
+        destinationLabel.text = "Destination: " + (path.isEmpty ? "Root" : "Root / " + path)
+        let metadata = browser.defaults.dictionary(forKey: "folderMetadata") as? [String:String] ?? [:]
+        func item(_ title: String, _ target: String, depth: Int = 0, branch: Bool = false) -> UIView {
+            var c = UIButton.Configuration.filled(); c.title = title; c.image = UIImage(systemName: target == path ? "checkmark.circle.fill" : metadata["icon:" + target] ?? "folder.fill"); c.imagePadding = 8
+            c.baseBackgroundColor = UIColor(white: 0.18, alpha: 1); c.baseForegroundColor = .white; c.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 10 + CGFloat(depth)*12, bottom: 12, trailing: 10)
+            let b = UIButton(configuration: c, primaryAction: UIAction { [weak self] _ in guard let s = self, s.allowed(target) else { return }; s.path = target; s.search.text = ""; s.refresh() }); b.isEnabled = allowed(target); b.contentHorizontalAlignment = .leading; b.titleLabel?.numberOfLines = 0
+            if layout == 1 && !tree { b.heightAnchor.constraint(greaterThanOrEqualToConstant: 85).isActive = true }
+            if branch { let toggle = UIButton(type: .system); toggle.setImage(UIImage(systemName: expanded.contains(target) ? "chevron.down" : "chevron.right"), for: .normal); toggle.widthAnchor.constraint(equalToConstant: 44).isActive = true; toggle.addAction(UIAction { [weak self] _ in guard let s = self else { return }; if s.expanded.contains(target) { s.expanded.remove(target) } else { s.expanded.insert(target) }; s.refresh() }, for: .touchUpInside); return UIStackView(arrangedSubviews: [toggle,b]) }
+            return b
+        }
+        results.addArrangedSubview(item("Root", ""))
+        if !path.isEmpty { results.addArrangedSubview(item("Parent folder", path.split(separator: "/").dropLast().joined(separator: "/"))); var ancestor = ""; for part in path.split(separator: "/") { ancestor += (ancestor.isEmpty ? "" : "/") + String(part); results.addArrangedSubview(item("› " + ancestor, ancestor)) } }
         let q = search.text ?? ""
-        for f in folders where q.isEmpty ? f.split(separator: "/").dropLast().joined(separator: "/") == path : f.localizedCaseInsensitiveContains(q) { let count = browser.bookmarks.filter { ($0.folder ?? "") == f || ($0.folder ?? "").hasPrefix(f + "/") }.count; let sub = folders.filter { $0.split(separator: "/").dropLast().joined(separator: "/") == f }.count; item((q.isEmpty ? String(f.split(separator: "/").last ?? "") : f) + " · " + String(count) + " bookmarks · " + String(sub) + " folders", f) }
+        func children(_ parent: String) -> [String] { folders.filter { $0.split(separator: "/").dropLast().joined(separator: "/") == parent && allowed($0) } }
+        func card(_ f: String, depth: Int = 0) -> UIView {
+            let count = browser.bookmarks.filter { ($0.folder ?? "") == f || ($0.folder ?? "").hasPrefix(f + "/") }.count
+            let sub = children(f).count
+            return item((q.isEmpty ? String(f.split(separator: "/").last ?? "") : f) + " · " + String(count) + " bookmarks · " + String(sub) + " folders", f, depth: depth, branch: tree && q.isEmpty && sub > 0)
+        }
+        func addTree(_ parent: String, depth: Int) { for f in children(parent) { results.addArrangedSubview(card(f, depth: depth)); if expanded.contains(f) { addTree(f, depth: depth+1) } } }
+        if tree && q.isEmpty { addTree("", depth: 0); return }
+        let visible = q.isEmpty ? children(path) : folders.filter { allowed($0) && $0.localizedCaseInsensitiveContains(q) }
+        if visible.isEmpty { let l = UILabel(); l.text = q.isEmpty ? "No subfolders" : "No matching folders"; l.textColor = .lightGray; results.addArrangedSubview(l) }
+        let columns = layout == 0 ? 2 : 1
+        for i in stride(from: 0, to: visible.count, by: columns) { let row = UIStackView(); row.spacing = 8; row.distribution = .fillEqually; for f in visible[i..<min(i+columns,visible.count)] { row.addArrangedSubview(card(f)) }; if columns == 2 && row.arrangedSubviews.count == 1 { row.addArrangedSubview(UIView()) }; results.addArrangedSubview(row) }
     }
     func newFolder() {
         let a = UIAlertController(title: "New folder", message: nil, preferredStyle: .alert); a.addTextField()
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel)); a.addAction(UIAlertAction(title: "Create", style: .default) { [weak self, weak a] _ in
             guard let s = self, let n = a?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty, !n.contains("/") else { return }
-            let p = s.path.isEmpty ? n : s.path + "/" + n; guard !s.folders.contains(p) else { return }; s.browser.defaults.set(s.folders + [p], forKey: "folders"); s.path = p; s.refresh()
+            let p = s.path.isEmpty ? n : s.path + "/" + n; guard s.allowed(p), !s.folders.contains(p) else { return }; s.browser.defaults.set(s.folders + [p], forKey: "folders"); var metadata = s.browser.defaults.dictionary(forKey: "folderMetadata") as? [String:String] ?? [:]; metadata["id:" + p] = UUID().uuidString; metadata["date:" + p] = String(Date().timeIntervalSince1970); s.browser.defaults.set(metadata, forKey: "folderMetadata"); s.path = p; s.refresh()
         }); present(a, animated: true)
     }
 }
