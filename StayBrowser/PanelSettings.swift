@@ -25,7 +25,7 @@ extension Panel {
         guard let category = settingsCategory else {
             heading("Settings")
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
-            for (title, icon) in [("General", "house"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
+            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
                 stack.addArrangedSubview(button(title, icon) { [weak self] in self?.settingsCategory = title; self?.render() })
             }
             return
@@ -33,6 +33,8 @@ extension Panel {
         heading(category)
         stack.addArrangedSubview(button("Back to settings", "chevron.left") { [weak self] in self?.settingsCategory = nil; self?.render() })
         switch category {
+        case "Search engines":
+            renderSearchSettings()
         case "General":
             stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
         case "Appearance":
