@@ -4,6 +4,7 @@ struct BrowserTabRecord: Codable {
     var id: UUID = UUID()
     var url: String
     var title: String? = nil
+    var customName: String? = nil
     var pinned: Bool = false
     var groupID: UUID? = nil
 }
