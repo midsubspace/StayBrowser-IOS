@@ -98,7 +98,7 @@ final class Panel: UIViewController {
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
         if !liveSearchRefresh { for bar in [tabHeader, tabFooter] {
             for child in bar.arrangedSubviews { bar.removeArrangedSubview(child); child.removeFromSuperview() }
-            bar.isHidden = !(tabsOnly || bookmarksOnly || closedOnly) || (bar === tabFooter && liveSearchRefresh)
+            bar.isHidden = !(tabsOnly || bookmarksOnly || closedOnly)
         } }
         stack.spacing = bookmarksOnly && !historyOnly ? CGFloat(tabNumber("markSpacing", 8, 4, 20)) : 12
         if closedOnly { renderClosedTabs(); return }
