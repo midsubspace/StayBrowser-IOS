@@ -38,11 +38,15 @@ final class Browser: UIViewController, WKUIDelegate, UIGestureRecognizerDelegate
     let defaults = UserDefaults.standard
     var home: String { defaults.string(forKey: "home") ?? "https://midsubspace.com/phone" }
     var current: WKWebView { tabs[selected] }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { orientationMask }
     override var prefersStatusBarHidden: Bool { !showStatus }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
     override func viewDidLoad() {
         super.viewDidLoad()
+        applyDevicePreferences()
+        NotificationCenter.default.addObserver(self, selector: #selector(deviceBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(deviceForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
         overrideUserInterfaceStyle = .dark
         view.backgroundColor = .black
         bookmarks = storage.loadBookmarks(Bookmark.self)
