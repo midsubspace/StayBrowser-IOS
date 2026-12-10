@@ -5,12 +5,16 @@ extension Panel {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "Unknown"
         let build = info["CFBundleVersion"] as? String ?? "Unknown"
-        let details = "Stay Browser\nDeveloped by Midsubspace\nVersion: \(version)\nBuild: \(build)\nChannel: Development\nMinimum iOS: 16"
+        let channel = info["StayBrowserChannel"] as? String ?? "Development"
+        let milestone = info["StayBrowserMilestone"] as? String ?? "Unknown"
+        let candidate = info["StayBrowserCandidate"] as? String ?? "Unknown"
+        let details = "Stay Browser\nDeveloped by Midsubspace\nVersion: \(version)\nBuild: \(build)\nChannel: \(channel)\nDevelopment milestone: \(milestone)\nCandidate: \(candidate)\nMinimum iOS: 16\nProject started: December 7, 2026\nLatest stable version: 1.5 (release date unverified)"
         if let icons = info["CFBundleIcons"] as? [String: Any], let primary = icons["CFBundlePrimaryIcon"] as? [String: Any], let names = primary["CFBundleIconFiles"] as? [String], let name = names.last, let image = UIImage(named: name) {
             let icon = UIImageView(image: image); icon.contentMode = .scaleAspectFit; icon.heightAnchor.constraint(equalToConstant: 88).isActive = true; stack.addArrangedSubview(icon)
         }
         heading("Stay Browser")
-        for line in details.split(separator: "\n").dropFirst() { aboutText(String(line)) }
+        let card = UIStackView(); card.axis = .vertical; card.spacing = 10; card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16); card.backgroundColor = UIColor(white: 0.14, alpha: 1); card.layer.cornerRadius = 14
+        for line in details.split(separator: "\n").dropFirst() { let label = UILabel(); label.text = String(line); label.textColor = .white; label.font = .preferredFont(forTextStyle: .body); label.numberOfLines = 0; card.addArrangedSubview(label) }; stack.addArrangedSubview(card)
         for (title, _) in Self.aboutDocuments {
             stack.addArrangedSubview(button(title, "doc.text") { [weak self] in self?.settingsCategory = "About: " + title; self?.render() })
         }
