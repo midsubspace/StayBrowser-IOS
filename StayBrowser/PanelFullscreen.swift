@@ -16,6 +16,16 @@ extension Panel {
             s.browser.defaults.set(!s.browser.floatingEnabled, forKey: "floatingEnabled")
             s.browser.updateFloatingNavigation(); s.render()
         })
+        stack.addArrangedSubview(button("Floating hold: " + browser.floatingHoldAction.title, "hand.tap") { [weak self] in
+            guard let s = self else { return }
+            let a = UIAlertController(title: "Floating menu long press", message: nil, preferredStyle: .alert)
+            for action in NavigationAction.allCases {
+                a.addAction(UIAlertAction(title: action.title, style: .default) { _ in
+                    s.browser.defaults.set(action.rawValue, forKey: "floatingHoldAction"); s.browser.configureFloatingHold(); s.render()
+                })
+            }
+            a.addAction(UIAlertAction(title: "Cancel", style: .cancel)); s.present(a, animated: true)
+        })
         for (title, key, value, minimum, maximum) in [
             ("Hide delay (seconds)", "toolbarHideDelay", browser.hideDelay, 0.0, 3.0),
             ("Floating size", "floatingSize", Double(browser.floatingSize), 36.0, 80.0),
