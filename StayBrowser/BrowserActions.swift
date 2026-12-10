@@ -8,27 +8,8 @@ extension Browser {
     }
     func showBookmarkCurrentPage() {
         guard presentedViewController == nil, !tabs.isEmpty, let url = current.url else { return }
-        let a = UIAlertController(title: "Bookmark current page", message: "Root is the default destination.", preferredStyle: .alert)
-        a.addTextField { $0.text = ""; $0.placeholder = "Name" }
-        a.addTextField { $0.text = url.absoluteString; $0.placeholder = "URL"; $0.keyboardType = .URL }
-        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        a.addAction(UIAlertAction(title: "Save to Root", style: .default) { [weak self, weak a] _ in
-            guard let s = self, let n = a?.textFields?[0].text, let u = a?.textFields?[1].text, !n.isEmpty, !u.isEmpty else { return }
-            s.bookmarks.append(Bookmark(name: n, url: u)); s.save()
-        })
-        let folders = defaults.stringArray(forKey: "folders") ?? []
-        if !folders.isEmpty {
-            a.addAction(UIAlertAction(title: "Choose folder", style: .default) { [weak self, weak a] _ in
-                guard let s = self, let n = a?.textFields?[0].text, let u = a?.textFields?[1].text, !n.isEmpty, !u.isEmpty else { return }
-                let p = UIAlertController(title: "Save bookmark to folder", message: nil, preferredStyle: .alert)
-                for folder in folders {
-                    p.addAction(UIAlertAction(title: folder, style: .default) { _ in s.bookmarks.append(Bookmark(name: n, url: u, folder: folder)); s.save() })
-                }
-                p.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-                s.present(p, animated: true)
-            })
-        }
-        present(a, animated: true)
+        let editor = BookmarkForm(browser: self, index: nil, name: "", url: url.absoluteString)
+        present(editor, animated: true)
     }
     var navigationConfiguration: NavigationConfiguration { NavigationConfiguration.load(defaults) }
     var menuHoldAction: String { navigationConfiguration.binding(.menu).hold.rawValue }
