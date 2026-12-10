@@ -12,7 +12,7 @@ extension Browser {
         }
         web.load(URLRequest(url: url))
     }
-    func addTab(_ url: String? = nil, record: BrowserTabRecord? = nil, isPrivate: Bool = false) {
+    func addTab(_ url: String? = nil, record: BrowserTabRecord? = nil, isPrivate: Bool = false, background: Bool = false) {
         let config = WKWebViewConfiguration()
         let tabRecord = record ?? BrowserTabRecord(url: url ?? home)
         if isPrivate {
@@ -45,8 +45,12 @@ extension Browser {
                 guard let s = self, let w = observed else { return }; s.recordHistoryTitle(w)
             }
         })
-        setToolbar(toolbarVisible)
-        select(tabs.count - 1)
+        if background && tabs.count > 1 {
+            web.isHidden = true
+            applyToolbarVisibility(toolbarVisible)
+        } else {
+            select(tabs.count - 1)
+        }
         if let url = url { navigate(web, url) }
         persistSession()
     }
@@ -90,7 +94,11 @@ extension Browser {
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let url = navigationAction.request.url {
             let isPrivate = !webView.configuration.websiteDataStore.isPersistent
-            addTab(url.absoluteString, isPrivate: isPrivate)
+            switch defaults.string(forKey: "popupBehavior") ?? "foreground" {
+            case "current": navigate(webView, url.absoluteString)
+            case "background": addTab(url.absoluteString, isPrivate: isPrivate, background: true)
+            default: addTab(url.absoluteString, isPrivate: isPrivate)
+            }
         }
         return nil
     }
