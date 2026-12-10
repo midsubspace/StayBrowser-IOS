@@ -4,6 +4,7 @@ import WebKit
 final class Panel: UIViewController {
     unowned let browser: Browser
     let stack = UIStackView()
+    var tabsOnly = false
     var bookmarksOnly = false
     var settingsOnly = false
     var settingsCategory: String? = nil
@@ -79,6 +80,7 @@ final class Panel: UIViewController {
     func render() {
         quickTimer?.invalidate(); quickTimer = nil
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
+        if tabsOnly { renderTabs(); return }
         if quickOnly { renderQuick(); return }
         if brightnessOnly { renderBrightness(); return }
         if settingsOnly { renderSettings(); return }
@@ -100,6 +102,7 @@ final class Panel: UIViewController {
         stack.addArrangedSubview(button("Go", "arrow.right") { [weak self, weak field] in guard let s = self else { return }; s.browser.navigate(s.browser.current, field?.text ?? ""); s.dismiss(animated: true) })
         row([button("Back", "chevron.left") { [weak self] in self?.browser.current.goBack(); self?.dismiss(animated: true) }, button("Forward", "chevron.right") { [weak self] in self?.browser.current.goForward(); self?.dismiss(animated: true) }])
         row([button("Home", "house") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, s.browser.home); s.dismiss(animated: true) }, button("Refresh", "arrow.clockwise") { [weak self] in self?.browser.current.reload(); self?.dismiss(animated: true) }])
+        stack.addArrangedSubview(button("Manage tabs", "square.on.square") { [weak self] in self?.tabsOnly = true; self?.render() })
         heading("Tabs · \(browser.tabs.count)")
         stack.addArrangedSubview(button("New tab", "plus") { [weak self] in guard let s = self else { return }; s.browser.addTab(s.browser.home); s.render() })
         for (i, web) in browser.tabs.enumerated() {
