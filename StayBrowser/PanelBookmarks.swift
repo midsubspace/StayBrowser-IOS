@@ -27,22 +27,24 @@ extension Panel {
         let layouts = UISegmentedControl(items: ["Grid", "Large", "List"]); layouts.selectedSegmentIndex = markLayout; styleTabSegment(layouts)
         layouts.addAction(UIAction { [weak self, weak layouts] _ in self?.browser.defaults.set(layouts?.selectedSegmentIndex ?? 2, forKey: "markLayout"); self?.render() }, for: .valueChanged)
         tabHeader.addArrangedSubview(layouts)
-        if !favoritesOnly && query.isEmpty {
+        if !favoritesOnly {
             let crumb = button(folder.isEmpty ? "Root" : "Root / " + folder, "folder") {}
             var paths = [""], current = ""
             for part in folder.split(separator: "/") { current += (current.isEmpty ? "" : "/") + String(part); paths.append(current) }
             crumb.menu = UIMenu(children: paths.map { p in UIAction(title: p.isEmpty ? "Root" : p) { [weak self] _ in self?.folder = p; self?.render() } })
             crumb.showsMenuAsPrimaryAction = true
-            tabHeader.addArrangedSubview(crumb)
+            let parent = folder.split(separator: "/").dropLast().joined(separator: "/")
+            tabBarRow([button("Parent", "arrow.up") { [weak self] in self?.folder = parent; self?.render() }, crumb], in: tabHeader)
         }
         tabBarRow([button("Add", "plus") { [weak self] in self?.edit(nil, name: "", url: "") }, button("Folder", "folder.badge.plus") { [weak self] in self?.folderEdit() }], in: tabFooter)
         tabBarRow([button(sorted ? "A–Z" : "Sort", "arrow.up.arrow.down") { [weak self] in self?.sorted.toggle(); self?.render() }, button("Done", "checkmark") { [weak self] in self?.dismiss(animated: true) }], in: tabFooter)
         }
         var cards: [UIView] = []
-        if !favoritesOnly && query.isEmpty {
-            for p in folders where p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder {
+        if !favoritesOnly {
+            for p in folders where query.isEmpty ? p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder : p.localizedCaseInsensitiveContains(query) {
                 let count = browser.bookmarks.filter { let f = $0.folder ?? ""; return f == p || f.hasPrefix(p + "/") }.count
-                cards.append(markCard(title: p.components(separatedBy: "/").last ?? p, subtitle: markFlag("markCounts") ? "\(count) bookmarks" : "", icon: "folder.fill", favorite: false, open: { [weak self] in self?.folder = p; self?.foldersOnly = false; self?.render() }, options: { [weak self] in self?.folderOptions(p) }))
+                let card = markCard(title: p.components(separatedBy: "/").last ?? p, subtitle: markFlag("markCounts") ? "\(count) bookmarks" : "", icon: "folder.fill", favorite: false, open: { [weak self] in self?.folder = p; self?.foldersOnly = false; self?.render() }, options: { [weak self] in self?.folderOptions(p) })
+                cards.append(bookmarkDragCard(card, item: "folder:" + p))
             }
         }
         var indices = Array(browser.bookmarks.indices)
@@ -52,9 +54,14 @@ extension Panel {
             if favoritesOnly && m.favorite != true { continue }
             if !favoritesOnly && query.isEmpty && (foldersOnly || (m.folder ?? "") != folder) { continue }
             if !query.isEmpty && !(m.name + " " + m.url).localizedCaseInsensitiveContains(query) { continue }
-            cards.append(markCard(title: m.name, subtitle: markFlag("markDomains") ? (URL(string: m.url)?.host ?? m.url) : "", icon: m.icon ?? "bookmark", favorite: m.favorite == true, open: { [weak self] in
+            let card = markCard(title: m.name, subtitle: markFlag("markDomains") ? (URL(string: m.url)?.host ?? m.url) : "", icon: m.icon ?? "bookmark", favorite: m.favorite == true, open: { [weak self] in
                 self?.openManagedLink(m.url, key: "bookmarkLinkBehavior")
-            }, options: { [weak self] in self?.bookmarkOptions(i) }))
+            }, options: { [weak self] in self?.bookmarkOptions(i) })
+            cards.append(bookmarkDragCard(card, item: "mark:" + String(i)))
+        }
+        if !folder.isEmpty && query.isEmpty {
+            let parent = folder.split(separator: "/").dropLast().joined(separator: "/")
+            stack.addArrangedSubview(bookmarkDragCard(button("Move to parent", "arrow.up") { [weak self] in self?.folder = parent; self?.render() }, item: "destination:" + parent))
         }
         if cards.isEmpty { heading(query.isEmpty ? "No bookmarks or folders here" : "No matching bookmarks") }
         let columns = markLayout == 0 ? 2 : 1
@@ -80,8 +87,9 @@ extension Panel {
         card.addArrangedSubview(UIStackView(arrangedSubviews: [symbol, badge, UIView(), more]))
         var c = UIButton.Configuration.plain(); c.title = title; c.baseForegroundColor = .white
         c.contentInsets = .zero
+        let fontSize = CGFloat(tabNumber("markFont", 17, 12, 26))
         c.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-            var a = incoming; a.font = .systemFont(ofSize: CGFloat(self.tabNumber("markFont", 17, 12, 26)), weight: .semibold); return a
+            var a = incoming; a.font = .systemFont(ofSize: fontSize, weight: .semibold); return a
         }
         let b = UIButton(configuration: c, primaryAction: UIAction { _ in open() })
         b.contentHorizontalAlignment = .leading; b.titleLabel?.numberOfLines = 2; b.titleLabel?.lineBreakMode = .byTruncatingTail
