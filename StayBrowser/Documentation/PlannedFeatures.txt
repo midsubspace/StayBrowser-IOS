@@ -1,0 +1,25 @@
+# 1.6 | In development
+Completed and accepted: foundation, configurable navigation, tab management and advanced bookmark management.
+In development: About and documentation.
+Planned: remaining settings refinements, integration and stable release.
+# 1.7 | Planned — Reading and browsing
+Automatic scrolling: adjustable hands-free scrolling.
+Scroll restoration: improve restoration across dynamic pages.
+Text scaling: readable page text size.
+Desktop mode: request desktop websites.
+Find on page: locate matching text.
+Pull to refresh: optional gesture.
+Dark mode: website appearance controls.
+Translation: automatic translation with provider and privacy choices to be determined.
+# 1.8 | Planned — Bookmark organization and backups
+Tags and filtering; import and export; trash and recovery; local Files backups and restore; duplicate management. No automatic cloud backup is planned.
+# 1.9 | Planned — Privacy and access
+Face ID, passcode and app lock; private browsing controls; disable history; clear browsing data; cookie management. Existing private tabs remain available.
+# 2.0 | Planned — Website customization
+Per-site settings; custom CSS and JavaScript; content and ad blocking; user agent; appearance themes; update checker. Security and permissions will be reviewed before implementation.
+# 2.1 | Planned — Reading and files
+Reader mode; downloads and file handling; accessibility and additional reading tools.
+# Deferred and under consideration
+Silent mode and Focus controls are deferred because of platform restrictions. Additional automation and provider choices are under consideration, not commitments.
+# Roadmap policy
+Plans are not release promises. Features can change based on platform support, testing and user approval.
