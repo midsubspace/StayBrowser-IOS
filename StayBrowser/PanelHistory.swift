@@ -25,15 +25,21 @@ extension Panel {
         row.addArrangedSubview(labels); row.addArrangedSubview(tabIcon("ellipsis", "Options for " + title, action: options)); stack.addArrangedSubview(row)
     }
     func renderHistoryManager() {
-        browser.pruneHistory(); historyHeading("History")
+        browser.pruneHistory(); if !liveSearchRefresh { historyHeading("History") }
         stack.spacing = CGFloat(tabNumber("historySpacing", 8, 4, 20))
+        if !liveSearchRefresh {
         let search = UISearchBar(); search.searchBarStyle = .minimal; search.overrideUserInterfaceStyle = .dark; search.placeholder = "Search history"; search.text = historyQuery
-        search.searchTextField.addAction(UIAction { [weak self, weak search] _ in self?.historyQuery = search?.text ?? ""; search?.resignFirstResponder(); self?.render() }, for: .editingDidEndOnExit)
+        search.searchTextField.clearButtonMode = .always
+        search.searchTextField.addAction(UIAction { [weak self, weak search] _ in
+            self?.historyQuery = search?.text ?? ""; self?.refreshSearchResults()
+        }, for: .editingChanged)
+        search.searchTextField.addAction(UIAction { [weak search] _ in search?.resignFirstResponder() }, for: .editingDidEndOnExit)
         tabHeader.addArrangedSubview(search)
         let filter = UISegmentedControl(items: ["All", "Today", "7 days", "30 days"]); filter.selectedSegmentIndex = historyFilter; styleTabSegment(filter)
         filter.addAction(UIAction { [weak self, weak filter] _ in self?.historyFilter = filter?.selectedSegmentIndex ?? 0; self?.render() }, for: .valueChanged); tabHeader.addArrangedSubview(filter)
         tabBarRow([button("Bookmarks", "bookmark") { [weak self] in self?.historyOnly = false; self?.render() }, button("Done", "checkmark") { [weak self] in self?.dismiss(animated: true) }], in: tabFooter)
         if browser.historyMode != "never" { tabFooter.addArrangedSubview(button("Clear history", "trash") { [weak self] in self?.confirmHistoryDelete(nil) }) }
+        }
         let dates = browser.defaults.dictionary(forKey: "historyDates") as? [String: Double] ?? [:]
         let titles = browser.historyTitles
         let calendar = Calendar.current
