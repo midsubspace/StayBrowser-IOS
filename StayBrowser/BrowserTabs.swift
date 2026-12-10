@@ -25,6 +25,7 @@ extension Browser {
         config.allowsInlineMediaPlayback = true
         let web = WKWebView(frame: .zero, configuration: config)
         web.uiDelegate = self
+        web.scrollView.panGestureRecognizer.addTarget(self, action: #selector(trackBrowserScroll(_:)))
         web.allowsBackForwardNavigationGestures = true
         web.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(web, at: 0)
@@ -45,7 +46,9 @@ extension Browser {
         persistSession()
     }
     func select(_ index: Int) {
+        cancelAutoHide()
         selected = index
+        applyToolbarVisibility(toolbarVisible)
         for (i, web) in tabs.enumerated() { web.isHidden = i != index }
         updateChrome()
         persistSession()
