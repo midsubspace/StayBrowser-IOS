@@ -5,6 +5,7 @@ final class Panel: UIViewController {
     unowned let browser: Browser
     let stack = UIStackView()
     var tabsOnly = false
+    var privateTabsOnly: Bool? = nil
     var tabGroupFilter: UUID? = nil
     var ungroupedTabsOnly = false
     var bookmarksOnly = false
@@ -87,12 +88,12 @@ final class Panel: UIViewController {
         if brightnessOnly { renderBrightness(); return }
         if settingsOnly { renderSettings(); return }
         if !bookmarksOnly {
-        heading("Stay Browser")
+        heading(browser.currentIsPrivate ? "Stay Browser · Private" : "Stay Browser")
         stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) })
         stack.addArrangedSubview(button("Quick controls", "switch.2") { [weak self] in self?.quickOnly = true; self?.render() })
         let field = UITextField()
         field.text = browser.current.url?.absoluteString ?? ""
-        field.placeholder = "Website address"
+        field.placeholder = "Search or enter address"
         field.textColor = .white
         field.backgroundColor = UIColor(white: 0.12, alpha: 1)
         field.borderStyle = .roundedRect
@@ -101,13 +102,14 @@ final class Panel: UIViewController {
         field.autocorrectionType = .no
         field.heightAnchor.constraint(equalToConstant: 50).isActive = true
         stack.addArrangedSubview(field)
-        stack.addArrangedSubview(button("Go", "arrow.right") { [weak self, weak field] in guard let s = self else { return }; s.browser.navigate(s.browser.current, field?.text ?? ""); s.dismiss(animated: true) })
+        stack.addArrangedSubview(button("Go", "arrow.right") { [weak self, weak field] in guard let s = self else { return }; s.browser.searchOrNavigate(field?.text ?? ""); s.dismiss(animated: true) })
         row([button("Back", "chevron.left") { [weak self] in self?.browser.current.goBack(); self?.dismiss(animated: true) }, button("Forward", "chevron.right") { [weak self] in self?.browser.current.goForward(); self?.dismiss(animated: true) }])
-        row([button("Home", "house") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, s.browser.home); s.dismiss(animated: true) }, button("Refresh", "arrow.clockwise") { [weak self] in self?.browser.current.reload(); self?.dismiss(animated: true) }])
+        row([button("Home", "house") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, s.browser.currentIsPrivate ? s.browser.searchPreferences.homepage(true) : s.browser.home); s.dismiss(animated: true) }, button("Refresh", "arrow.clockwise") { [weak self] in self?.browser.current.reload(); self?.dismiss(animated: true) }])
         stack.addArrangedSubview(button("Manage tabs", "square.on.square") { [weak self] in self?.tabsOnly = true; self?.render() })
         heading("Tabs · \(browser.tabs.count)")
-        stack.addArrangedSubview(button("New tab", "plus") { [weak self] in guard let s = self else { return }; s.browser.addTab(s.browser.home); s.render() })
+        stack.addArrangedSubview(button("New tab", "plus") { [weak self] in guard let s = self else { return }; if s.browser.currentIsPrivate { s.browser.newPrivateTab() } else { s.browser.addTab(s.browser.home) }; s.render() })
         for (i, web) in browser.tabs.enumerated() {
+            if browser.privateTabIDs.contains(browser.tabRecords[i].id) != browser.currentIsPrivate { continue }
             let r = UIStackView()
             r.spacing = 8
             r.addArrangedSubview(button(web.title ?? web.url?.host ?? "New tab", i == browser.selected ? "checkmark.circle.fill" : "square") { [weak self] in self?.browser.select(i); self?.dismiss(animated: true) })
