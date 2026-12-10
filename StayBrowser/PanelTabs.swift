@@ -47,6 +47,7 @@ extension Panel {
         }, for: .valueChanged)
         styleTabSegment(layout); tabHeader.addArrangedSubview(layout)
         if !mode {
+            tabHeader.addArrangedSubview(button("Recently closed", "clock.arrow.circlepath") { [weak self] in self?.closedOnly = true; self?.render() })
             let group = groups.first { $0.id == tabGroupFilter }
             let filter = button(ungroupedTabsOnly ? "Ungrouped" : group?.name ?? "All groups", "folder") {}
             var actions = [UIAction(title: "All groups") { [weak self] _ in self?.tabGroupFilter = nil; self?.ungroupedTabsOnly = false; self?.render() },
