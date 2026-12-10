@@ -6,12 +6,20 @@ targets:
   StayBrowser:
     type: application
     platform: iOS
-    sources: [StayBrowser]
+    sources:
+      - path: StayBrowser
+        excludes: [Documentation]
+      - path: StayBrowser/Documentation
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.midsubspace.staybrowser
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Stay Browser
+        INFOPLIST_KEY_StayBrowserChannel: Development
+        INFOPLIST_KEY_StayBrowserMilestone: "1.6"
+        INFOPLIST_KEY_StayBrowserCandidate: "49"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         MARKETING_VERSION: "1.5"
         CURRENT_PROJECT_VERSION: "5"
