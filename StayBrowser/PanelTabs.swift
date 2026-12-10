@@ -132,7 +132,7 @@ extension Panel {
             preview.isUserInteractionEnabled = true; preview.accessibilityLabel = "Open " + title
             let tap = UITapGestureRecognizer(target: self, action: #selector(tabPreviewTap(_:)))
             preview.tag = index; preview.addGestureRecognizer(tap)
-            preview.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(tabCardHold(_:))))
+            // Options remain available through the ellipsis button.
             card.addArrangedSubview(preview)
             let config = WKSnapshotConfiguration(); config.snapshotWidth = NSNumber(value: tabLayout == 0 ? 320 : 640)
             web.takeSnapshot(with: config) { [weak preview] image, _ in
@@ -155,7 +155,9 @@ extension Panel {
             domain.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             card.addArrangedSubview(domain)
         }
-        return card
+        let wrapper = TabReorderRow(id: id, title: "", content: card)
+        wrapper.onMove = { [weak self] source, target in self?.browser.reorderTab(source, before: target); self?.render() }
+        return wrapper
     }
     @objc func tabPreviewTap(_ gesture: UITapGestureRecognizer) {
         guard let i = gesture.view?.tag, browser.tabRecords.indices.contains(i) else { return }
