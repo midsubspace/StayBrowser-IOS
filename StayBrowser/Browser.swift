@@ -19,6 +19,9 @@ final class Browser: UIViewController, WKUIDelegate {
     let addressField = UITextField()
     let tabButton = UIButton(type: .system)
     let corner = UIView()
+    var chromePosition: NSLayoutConstraint?
+    var pageTops: [NSLayoutConstraint] = []
+    var toolbarAppearance: ToolbarAppearance { ToolbarAppearance.load(defaults) }
     var pageBottoms: [NSLayoutConstraint] = []
     var observations: [NSKeyValueObservation] = []
     var toolbarVisible: Bool { defaults.object(forKey: "toolbarVisible") as? Bool ?? true }
@@ -64,7 +67,7 @@ final class Browser: UIViewController, WKUIDelegate {
     @objc func revealNavigation() { performAction("menu") }
     @objc func menu() {
         guard presentedViewController == nil else { return }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        if toolbarAppearance.haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
         let panel = Panel(browser: self)
         panel.modalPresentationStyle = .fullScreen
         if let sheet = panel.sheetPresentationController { sheet.detents = [.large()]; sheet.prefersGrabberVisible = true }
