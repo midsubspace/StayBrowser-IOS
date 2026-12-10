@@ -11,7 +11,9 @@ extension Browser {
         var r = tabRecords[i]; r.id = UUID(); r.pinned = false
         r.url = tabs[i].url?.absoluteString ?? savedURLs[i]
         guard BrowserStorage.validURL(r.url) else { return }
+        let offset = tabs[i].scrollView.contentOffset
         addTab(r.url, record: r, isPrivate: privateTabIDs.contains(id), background: background)
+        if defaults.bool(forKey: "restoreTabScroll"), let web = tabs.last { pendingScroll[ObjectIdentifier(web)] = offset }
     }
     func reorderTab(_ id: UUID, before target: UUID) {
         guard id != target, let from = tabRecords.firstIndex(where: { $0.id == id }),
@@ -29,7 +31,16 @@ extension Browser {
     }
     func startupSession() -> BrowserSessionRecord {
         let session = storage.loadSession()
-        switch defaults.string(forKey: "startupMode") ?? "restore" {
+        let mode = defaults.string(forKey: "startupMode") ?? "restore"
+        if mode != "restore" {
+            let excluded = session.tabs.filter { mode == "home" || !$0.pinned }
+            if !excluded.isEmpty {
+                var archive = archivedTabs
+                for r in excluded where !archive.contains(where: { $0.id == r.id }) { archive.append(r) }
+                archivedTabs = archive
+            }
+        }
+        switch mode {
         case "home":
             let r = BrowserTabRecord(url: home)
             return BrowserSessionRecord(tabs: [r], selectedID: r.id)
