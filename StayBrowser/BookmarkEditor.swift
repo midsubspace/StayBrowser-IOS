@@ -28,7 +28,8 @@ extension Panel {
     func bookmarkOptions(_ i: Int) {
         let mark = browser.bookmarks[i]
         let a = UIAlertController(title: mark.name, message: mark.url, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "Open in new tab", style: .default) { [weak self] _ in self?.browser.addTab(mark.url); self?.dismiss(animated: true) })
+        a.addAction(UIAlertAction(title: "Open in new tab", style: .default) { [weak self] _ in guard let s = self else { return }; s.browser.addTab(mark.url, isPrivate: s.browser.currentIsPrivate); s.dismiss(animated: true) })
+        a.addAction(UIAlertAction(title: "Open in background tab", style: .default) { [weak self] _ in guard let s = self else { return }; s.browser.addTab(mark.url, isPrivate: s.browser.currentIsPrivate, background: true); s.render() })
         a.addAction(UIAlertAction(title: mark.favorite == true ? "Remove favorite" : "Add favorite", style: .default) { [weak self] _ in self?.browser.bookmarks[i].favorite = !(mark.favorite ?? false); self?.browser.save(); self?.render() })
         a.addAction(UIAlertAction(title: "Move to folder", style: .default) { [weak self] _ in
             guard let s = self else { return }
