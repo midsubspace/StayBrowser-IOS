@@ -91,9 +91,11 @@ final class Panel: UIViewController {
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
         for bar in [tabHeader, tabFooter] {
             for child in bar.arrangedSubviews { bar.removeArrangedSubview(child); child.removeFromSuperview() }
-            bar.isHidden = !tabsOnly
+            bar.isHidden = !(tabsOnly || (bookmarksOnly && !historyOnly))
         }
+        stack.spacing = bookmarksOnly && !historyOnly ? CGFloat(tabNumber("markSpacing", 8, 4, 20)) : 12
         if tabsOnly { renderTabs(); return }
+        if bookmarksOnly && !historyOnly { renderBookmarkManager(); return }
         if quickOnly { renderQuick(); return }
         if brightnessOnly { renderBrightness(); return }
         if settingsOnly { renderSettings(); return }
@@ -116,6 +118,9 @@ final class Panel: UIViewController {
         row([button("Back", "chevron.left") { [weak self] in self?.browser.current.goBack(); self?.dismiss(animated: true) }, button("Forward", "chevron.right") { [weak self] in self?.browser.current.goForward(); self?.dismiss(animated: true) }])
         row([button("Home", "house") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, s.browser.currentIsPrivate ? s.browser.searchPreferences.homepage(true) : s.browser.home); s.dismiss(animated: true) }, button("Refresh", "arrow.clockwise") { [weak self] in self?.browser.current.reload(); self?.dismiss(animated: true) }])
         stack.addArrangedSubview(button("Manage tabs", "square.on.square") { [weak self] in self?.tabsOnly = true; self?.render() })
+        }
+        if !bookmarksOnly {
+            stack.addArrangedSubview(button("Manage bookmarks", "bookmark") { [weak self] in self?.bookmarksOnly = true; self?.render() })
         }
         heading("Bookmarks")
         if bookmarksOnly { stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) }) }
