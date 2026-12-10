@@ -6,8 +6,12 @@ extension Panel {
         let version = info["CFBundleShortVersionString"] as? String ?? "Unknown"
         let build = info["CFBundleVersion"] as? String ?? "Unknown"
         let details = "Stay Browser\nDeveloped by Midsubspace\nVersion: \(version)\nBuild: \(build)\nChannel: Development\nMinimum iOS: 16"
-        aboutText(details)
-        for (title, body) in Self.aboutDocuments {
+        if let icons = info["CFBundleIcons"] as? [String: Any], let primary = icons["CFBundlePrimaryIcon"] as? [String: Any], let names = primary["CFBundleIconFiles"] as? [String], let name = names.last, let image = UIImage(named: name) {
+            let icon = UIImageView(image: image); icon.contentMode = .scaleAspectFit; icon.heightAnchor.constraint(equalToConstant: 88).isActive = true; stack.addArrangedSubview(icon)
+        }
+        heading("Stay Browser")
+        for line in details.split(separator: "\n").dropFirst() { aboutText(String(line)) }
+        for (title, _) in Self.aboutDocuments {
             stack.addArrangedSubview(button(title, "doc.text") { [weak self] in self?.settingsCategory = "About: " + title; self?.render() })
         }
         stack.addArrangedSubview(button("Copy application information", "doc.on.doc") { UIPasteboard.general.string = details })
