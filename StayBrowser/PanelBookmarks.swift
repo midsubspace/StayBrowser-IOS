@@ -73,7 +73,7 @@ extension Panel {
         }
     }
     func markCard(title: String, subtitle: String, icon: String, favorite: Bool, open: @escaping () -> Void, options: @escaping () -> Void) -> UIView {
-        let card = UIStackView(); card.axis = .vertical; card.spacing = 4
+        let card = UIStackView(); card.axis = .vertical; card.spacing = markLayout == 2 && browser.defaults.bool(forKey: "compactMarkList") ? 0 : 4
         card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 6, left: 10, bottom: 8, right: 10)
         let contrast = browser.defaults.bool(forKey: "markContrast")
         card.backgroundColor = UIColor(white: contrast ? 0.08 : CGFloat(tabNumber("markShade", 18, 8, 40))/100, alpha: 1)
