@@ -93,6 +93,6 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
         if let sheet = panel.sheetPresentationController { sheet.detents = [.large()]; sheet.prefersGrabberVisible = true }
         present(panel, animated: true)
     }
-    func save() { storage.saveBookmarks(bookmarks) }
+    func save() { for i in bookmarks.indices where bookmarks[i].id == nil { bookmarks[i].id = UUID(); bookmarks[i].created = Date() }; storage.saveBookmarks(bookmarks) }
 }
 
