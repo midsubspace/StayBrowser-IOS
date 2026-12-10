@@ -38,15 +38,20 @@ extension Panel {
 final class TabReorderRow: UIView, UIDragInteractionDelegate, UIDropInteractionDelegate {
     let id: UUID
     var onMove: ((UUID, UUID) -> Void)?
-    init(id: UUID, title: String) {
+    init(id: UUID, title: String, content: UIView? = nil) {
         self.id = id; super.init(frame: .zero)
         backgroundColor = UIColor(white: 0.18, alpha: 1); layer.cornerRadius = 10
+        if let content = content {
+            content.translatesAutoresizingMaskIntoConstraints = false; addSubview(content)
+            NSLayoutConstraint.activate([content.leadingAnchor.constraint(equalTo: leadingAnchor), content.trailingAnchor.constraint(equalTo: trailingAnchor), content.topAnchor.constraint(equalTo: topAnchor), content.bottomAnchor.constraint(equalTo: bottomAnchor)])
+        } else {
         let label = UILabel(); label.text = title; label.textColor = .white; label.numberOfLines = 2
         let handle = UIImageView(image: UIImage(systemName: "line.3.horizontal")); handle.tintColor = .white
         handle.widthAnchor.constraint(equalToConstant: 30).isActive = true
         let row = UIStackView(arrangedSubviews: [label, handle]); row.spacing = 8; row.alignment = .center; row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12), row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12), row.topAnchor.constraint(equalTo: topAnchor, constant: 10), row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10), heightAnchor.constraint(greaterThanOrEqualToConstant: 54)])
+        }
         let drag = UIDragInteraction(delegate: self); drag.isEnabled = true; addInteraction(drag); addInteraction(UIDropInteraction(delegate: self))
     }
     required init?(coder: NSCoder) { fatalError() }
