@@ -6,9 +6,16 @@ extension Panel {
         heading("Tabs · \(browser.tabs.count)")
         row([button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) }, button("New tab", "plus") { [weak self] in
             guard let s = self else { return }
-            s.browser.addTab(s.browser.home); s.dismiss(animated: true)
+            s.browser.addTab(s.browser.home)
+            s.browser.tabRecords[s.browser.selected].groupID = s.tabGroupFilter
+            s.browser.persistSession(); s.dismiss(animated: true)
         }])
+        renderTabGroups()
+        let groups = browser.storage.loadGroups()
         for (index, web) in browser.tabs.enumerated() {
+            let group = groups.first { $0.id == browser.tabRecords[index].groupID }
+            if let filter = tabGroupFilter, group?.id != filter { continue }
+            if ungroupedTabsOnly && group != nil { continue }
             let id = browser.tabRecords[index].id
             let title = web.title ?? web.url?.host ?? "New tab"
             let item = UIStackView()
@@ -34,6 +41,7 @@ extension Panel {
             url.numberOfLines = 2
             url.lineBreakMode = .byTruncatingMiddle
             stack.addArrangedSubview(url)
+            stack.addArrangedSubview(button(group?.name ?? "Ungrouped", group?.icon ?? "folder") { [weak self] in self?.moveTabToGroup(id) })
         }
     }
 }
