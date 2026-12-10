@@ -11,8 +11,9 @@ extension Panel {
         let folderTarget: String? = destination.hasPrefix("folder:") ? String(destination.dropFirst(7)) : destination.hasPrefix("destination:") ? String(destination.dropFirst(12)) : nil
         if source.hasPrefix("mark:"), let i = Int(source.dropFirst(5)), browser.bookmarks.indices.contains(i) {
             if let path = folderTarget { browser.bookmarks[i].folder = path; browser.bookmarks[i].modified = Date() }
-            else if destination.hasPrefix("mark:"), let j = Int(destination.dropFirst(5)), browser.bookmarks.indices.contains(j), !sorted {
-                var mark = browser.bookmarks.remove(at: i); mark.folder = browser.bookmarks.indices.contains(min(j, browser.bookmarks.count - 1)) ? browser.bookmarks[min(j, browser.bookmarks.count - 1)].folder : mark.folder
+            else if destination.hasPrefix("mark:"), let j = Int(destination.dropFirst(5)), browser.bookmarks.indices.contains(j), markSort == "Manual" {
+                let targetFolder = browser.bookmarks[j].folder
+                var mark = browser.bookmarks.remove(at: i); mark.folder = targetFolder
                 browser.bookmarks.insert(mark, at: min(j, browser.bookmarks.count))
             } else { return }
         } else if source.hasPrefix("folder:"), let parent = folderTarget {
@@ -20,6 +21,7 @@ extension Panel {
             let name = old.split(separator: "/").last.map(String.init) ?? old
             let new = parent.isEmpty ? name : parent + "/" + name
             guard new != old, !folders.contains(new) else { return }
+            moveFolderMetadata(old, new)
             folders = folders.map { $0 == old || $0.hasPrefix(old + "/") ? new + String($0.dropFirst(old.count)) : $0 }
             for i in browser.bookmarks.indices { let f = browser.bookmarks[i].folder ?? ""; if f == old || f.hasPrefix(old + "/") { browser.bookmarks[i].folder = new + String(f.dropFirst(old.count)) } }
         } else { return }
