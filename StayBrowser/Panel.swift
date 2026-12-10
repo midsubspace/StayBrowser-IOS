@@ -5,6 +5,8 @@ final class Panel: UIViewController {
     unowned let browser: Browser
     let stack = UIStackView()
     var tabsOnly = false
+    var tabGroupFilter: UUID? = nil
+    var ungroupedTabsOnly = false
     var bookmarksOnly = false
     var settingsOnly = false
     var settingsCategory: String? = nil
