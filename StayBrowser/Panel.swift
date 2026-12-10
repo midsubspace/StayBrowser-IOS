@@ -14,6 +14,7 @@ final class Panel: UIViewController {
     var tabGroupFilter: UUID? = nil
     var ungroupedTabsOnly = false
     var bookmarksOnly = false
+    var settingsQuery = ""
     var settingsOnly = false
     var settingsCategory: String? = nil
     var brightnessOnly = false
@@ -98,7 +99,7 @@ final class Panel: UIViewController {
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
         if !liveSearchRefresh { for bar in [tabHeader, tabFooter] {
             for child in bar.arrangedSubviews { bar.removeArrangedSubview(child); child.removeFromSuperview() }
-            bar.isHidden = !(tabsOnly || bookmarksOnly || closedOnly)
+            bar.isHidden = !(tabsOnly || bookmarksOnly || closedOnly || (settingsOnly && settingsCategory == nil))
         } }
         stack.spacing = bookmarksOnly && !historyOnly ? CGFloat(tabNumber("markSpacing", 8, 4, 20)) : 12
         if closedOnly { renderClosedTabs(); return }
