@@ -25,6 +25,7 @@ extension Browser {
         config.allowsInlineMediaPlayback = true
         let web = WKWebView(frame: .zero, configuration: config)
         web.uiDelegate = self
+        web.navigationDelegate = self
         web.scrollView.panGestureRecognizer.addTarget(self, action: #selector(trackBrowserScroll(_:)))
         web.allowsBackForwardNavigationGestures = true
         web.translatesAutoresizingMaskIntoConstraints = false
@@ -82,6 +83,8 @@ extension Browser {
         let removed = tabs.remove(at: index)
         removed.stopLoading()
         removed.uiDelegate = nil
+        removed.navigationDelegate = nil
+        pendingScroll.removeValue(forKey: ObjectIdentifier(removed))
         removed.removeFromSuperview()
         savedURLs.remove(at: index)
         privateTabIDs.remove(tabRecords[index].id)
