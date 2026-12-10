@@ -66,6 +66,7 @@ extension Panel {
         case "Device controls":
             renderDeviceControls()
         case "History":
+            renderHistoryAppearance()
             heading("History retention")
             for (mode, label) in [("manual", "Manual deletion only"), ("never", "Never delete"), ("auto", "Automatic deletion")] {
                 stack.addArrangedSubview(button(label, browser.historyMode == mode ? "checkmark.circle.fill" : "circle") { [weak self] in guard let s = self else { return }; s.browser.defaults.set(mode, forKey: "historyMode"); s.browser.pruneHistory(); s.render() })
@@ -132,6 +133,27 @@ extension Panel {
             guard let s = self else { return }
             for key in ["markFont", "markSpacing", "markShade", "markIcon", "markDomains", "markCounts", "markContrast", "markLayout"] { s.browser.defaults.removeObject(forKey: key) }
             s.render()
+        })
+    }
+}
+
+extension Panel {
+    func renderHistoryAppearance() {
+        heading("History appearance")
+        for (key, title, fallback, low, high) in [("historyFont", "Title size", 17, 12, 26), ("historySpacing", "Card spacing", 8, 4, 20), ("historyShade", "Background brightness", 18, 8, 40)] {
+            let l = UILabel(); l.textColor = .white
+            let value = tabNumber(key, fallback, low, high); l.text = title + ": " + String(value); stack.addArrangedSubview(l)
+            let slider = UISlider(); slider.minimumValue = Float(low); slider.maximumValue = Float(high); slider.value = Float(value); slider.accessibilityLabel = title
+            slider.addAction(UIAction { [weak self, weak slider, weak l] _ in
+                guard let s = self, let slider = slider else { return }; let n = Int(slider.value.rounded())
+                s.browser.defaults.set(n, forKey: key); l?.text = title + ": " + String(n)
+            }, for: .valueChanged); stack.addArrangedSubview(slider)
+        }
+        let contrast = browser.defaults.bool(forKey: "historyContrast")
+        stack.addArrangedSubview(button(contrast ? "High contrast: On" : "High contrast: Off", "circle.lefthalf.filled") { [weak self] in self?.browser.defaults.set(!contrast, forKey: "historyContrast"); self?.render() })
+        stack.addArrangedSubview(button("Reset history appearance", "arrow.counterclockwise") { [weak self] in
+            guard let s = self else { return }
+            for key in ["historyFont", "historySpacing", "historyShade", "historyContrast"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
         })
     }
 }
