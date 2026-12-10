@@ -40,6 +40,11 @@ extension Browser {
                 s.updateChrome()
             }
         })
+        titleObservations.append(web.observe(\.title, options: [.new]) { [weak self] observed, _ in
+            DispatchQueue.main.async { [weak self, weak observed] in
+                guard let s = self, let w = observed else { return }; s.recordHistoryTitle(w)
+            }
+        })
         setToolbar(toolbarVisible)
         select(tabs.count - 1)
         if let url = url { navigate(web, url) }
@@ -67,6 +72,8 @@ extension Browser {
     }
     func close(_ index: Int, allowPinned: Bool = false) {
         guard tabRecords.indices.contains(index), allowPinned || !tabRecords[index].pinned else { return }
+        rememberClosedTab(index)
+        titleObservations.remove(at: index).invalidate()
         observations.remove(at: index).invalidate()
         let removed = tabs.remove(at: index)
         removed.stopLoading()
