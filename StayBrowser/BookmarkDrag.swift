@@ -10,7 +10,7 @@ extension Panel {
         guard source != destination else { return }
         let folderTarget: String? = destination.hasPrefix("folder:") ? String(destination.dropFirst(7)) : destination.hasPrefix("destination:") ? String(destination.dropFirst(12)) : nil
         if source.hasPrefix("mark:"), let i = Int(source.dropFirst(5)), browser.bookmarks.indices.contains(i) {
-            if let path = folderTarget { browser.bookmarks[i].folder = path; browser.bookmarks[i].modified = Date() }
+            if let path = folderTarget { guard path.isEmpty || folders.contains(path) else { return }; browser.bookmarks[i].folder = path; browser.bookmarks[i].modified = Date() }
             else if destination.hasPrefix("mark:"), let j = Int(destination.dropFirst(5)), browser.bookmarks.indices.contains(j), markSort == "Manual" {
                 let targetFolder = browser.bookmarks[j].folder
                 var mark = browser.bookmarks.remove(at: i); mark.folder = targetFolder
@@ -18,6 +18,10 @@ extension Panel {
             } else { return }
         } else if source.hasPrefix("folder:"), let parent = folderTarget {
             let old = String(source.dropFirst(7)); guard folders.contains(old), parent != old, !parent.hasPrefix(old + "/") else { return }
+            if markReordering && destination.hasPrefix("folder:") {
+                guard markSort == "Manual", old.split(separator: "/").dropLast() == parent.split(separator: "/").dropLast(), let i = folders.firstIndex(of: old), let j = folders.firstIndex(of: parent) else { return }
+                var order = folders; let value = order.remove(at: i); order.insert(value, at: min(j, order.count)); folders = order; render(); return
+            }
             let name = old.split(separator: "/").last.map(String.init) ?? old
             let new = parent.isEmpty ? name : parent + "/" + name
             guard new != old, !folders.contains(new) else { return }
@@ -45,7 +49,7 @@ final class BookmarkDropCard: UIView, UIDragInteractionDelegate, UIDropInteracti
     func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool { session.localDragSession != nil && session.items.first?.localObject is String }
     func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
         var v = superview
-        while let a = v { if let scroll = a as? UIScrollView { let y = session.location(in: scroll).y - scroll.contentOffset.y; let delta: CGFloat = y < 60 ? -10 : y > scroll.bounds.height - 60 ? 10 : 0; edgeScroll = scroll; edgeDelta = delta; if edgeTimer == nil { edgeTimer = Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { [weak self] _ in guard let s = self, let scroll = s.edgeScroll else { return }; let low = -scroll.adjustedContentInset.top; let high = max(low, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom); scroll.contentOffset.y = min(high, max(low, scroll.contentOffset.y + s.edgeDelta)) } }; break }; v = a.superview }
+        while let a = v { if let scroll = a as? UIScrollView { let y = session.location(in: scroll).y - scroll.contentOffset.y; let delta: CGFloat = y < 60 ? -10 : y > scroll.bounds.height - 60 ? 10 : 0; edgeScroll = scroll; edgeDelta = delta; if edgeTimer == nil { edgeTimer = Timer(timeInterval: 0.04, repeats: true) { [weak self] _ in guard let s = self, let scroll = s.edgeScroll else { return }; let low = -scroll.adjustedContentInset.top; let high = max(low, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom); scroll.contentOffset.y = min(high, max(low, scroll.contentOffset.y + s.edgeDelta)) }; if let timer = edgeTimer { RunLoop.main.add(timer, forMode: .common) } }; break }; v = a.superview }
         return UIDropProposal(operation: .move)
     }
     func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnter session: UIDropSession) { layer.borderWidth = 2; layer.borderColor = UIColor.systemBlue.cgColor }
