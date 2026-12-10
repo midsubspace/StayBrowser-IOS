@@ -3,22 +3,39 @@ import WebKit
 
 extension Panel {
     func renderTabs() {
-        heading("Tabs · \(browser.tabs.count)")
+        let privateMode = privateTabsOnly ?? browser.currentIsPrivate
+        privateTabsOnly = privateMode
+        let count = browser.tabRecords.filter { browser.privateTabIDs.contains($0.id) == privateMode }.count
+        heading(privateMode ? "Private tabs · \(count)" : "Tabs · \(count)")
+        row([button("Normal", privateMode ? "square.on.square" : "checkmark.circle.fill") { [weak self] in self?.privateTabsOnly = false; self?.render() }, button("Private", privateMode ? "checkmark.circle.fill" : "eye.slash") { [weak self] in self?.privateTabsOnly = true; self?.render() }])
         row([button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) }, button("New tab", "plus") { [weak self] in
             guard let s = self else { return }
+            if privateMode { s.browser.newPrivateTab(); s.dismiss(animated: true); return }
             s.browser.addTab(s.browser.home)
             s.browser.tabRecords[s.browser.selected].groupID = s.tabGroupFilter
             s.browser.persistSession(); s.dismiss(animated: true)
         }])
-        renderTabGroups()
+        if privateMode {
+            stack.addArrangedSubview(button("Close all private tabs", "trash") { [weak self] in
+                guard let s = self else { return }
+                let a = UIAlertController(title: "Close all private tabs?", message: "Private browsing sessions will be discarded.", preferredStyle: .alert)
+                a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                a.addAction(UIAlertAction(title: "Close all", style: .destructive) { _ in
+                    for i in s.browser.tabRecords.indices.reversed() where s.browser.privateTabIDs.contains(s.browser.tabRecords[i].id) { s.browser.close(i, allowPinned: true) }
+                    s.render()
+                })
+                s.present(a, animated: true)
+            })
+        } else { renderTabGroups() }
         let groups = browser.storage.loadGroups()
         let ordered = browser.tabs.indices.filter { browser.tabRecords[$0].pinned } + browser.tabs.indices.filter { !browser.tabRecords[$0].pinned }
         var previousPinned: Bool? = nil
         for index in ordered {
+            guard browser.privateTabIDs.contains(browser.tabRecords[index].id) == privateMode else { continue }
             let web = browser.tabs[index]
             let group = groups.first { $0.id == browser.tabRecords[index].groupID }
-            if let filter = tabGroupFilter, group?.id != filter { continue }
-            if ungroupedTabsOnly && group != nil { continue }
+            if !privateMode, let filter = tabGroupFilter, group?.id != filter { continue }
+            if !privateMode && ungroupedTabsOnly && group != nil { continue }
             let pinned = browser.tabRecords[index].pinned
             if previousPinned != pinned { heading(pinned ? "Pinned tabs" : "Other tabs"); previousPinned = pinned }
             let id = browser.tabRecords[index].id
@@ -50,7 +67,7 @@ extension Panel {
                 guard let s = self, let i = s.browser.tabRecords.firstIndex(where: { $0.id == id }) else { return }
                 s.browser.tabRecords[i].pinned.toggle(); s.browser.persistSession(); s.render()
             })
-            stack.addArrangedSubview(button(group?.name ?? "Ungrouped", group?.icon ?? "folder") { [weak self] in self?.moveTabToGroup(id) })
+            if !privateMode { stack.addArrangedSubview(button(group?.name ?? "Ungrouped", group?.icon ?? "folder") { [weak self] in self?.moveTabToGroup(id) }) }
         }
     }
 }
