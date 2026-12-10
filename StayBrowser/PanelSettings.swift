@@ -25,7 +25,7 @@ extension Panel {
         guard let category = settingsCategory else {
             heading("Settings")
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
-            for (title, icon) in [("General", "house"), ("Appearance", "paintbrush"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
+            for (title, icon) in [("General", "house"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
                 stack.addArrangedSubview(button(title, icon) { [weak self] in self?.settingsCategory = title; self?.render() })
             }
             return
@@ -41,6 +41,8 @@ extension Panel {
                 s.browser.defaults.set(!s.browser.showStatus, forKey: "showStatus")
                 s.setNeedsStatusBarAppearanceUpdate(); s.browser.setNeedsStatusBarAppearanceUpdate(); s.render()
             })
+        case "Toolbar appearance":
+            renderToolbarAppearance()
         case "Navigation bar":
             stack.addArrangedSubview(button(browser.toolbarVisible ? "Browser toolbar: On" : "Browser toolbar: Off", "rectangle.bottomthird.inset.filled") { [weak self] in guard let s = self else { return }; s.browser.setToolbar(!s.browser.toolbarVisible); s.render() })
             renderToolbarConfiguration()
