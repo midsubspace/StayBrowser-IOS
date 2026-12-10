@@ -7,6 +7,8 @@ final class Panel: UIViewController {
     let tabHeader = UIStackView()
     let tabFooter = UIStackView()
     var tabsOnly = false
+    var tabQuery = ""
+    var tabReordering = false
     var privateTabsOnly: Bool? = nil
     var tabGroupFilter: UUID? = nil
     var ungroupedTabsOnly = false
