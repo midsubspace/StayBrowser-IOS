@@ -19,7 +19,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Stay Browser
         INFOPLIST_KEY_StayBrowserChannel: Development
         INFOPLIST_KEY_StayBrowserMilestone: "1.6"
-        INFOPLIST_KEY_StayBrowserCandidate: "49"
+        INFOPLIST_KEY_StayBrowserCandidate: "50"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         MARKETING_VERSION: "1.5"
         CURRENT_PROJECT_VERSION: "5"
