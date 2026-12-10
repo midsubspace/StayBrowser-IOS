@@ -1,7 +1,7 @@
 import UIKit
 import WebKit
 
-final class Browser: UIViewController, WKUIDelegate {
+final class Browser: UIViewController, WKUIDelegate, UIGestureRecognizerDelegate {
     struct Bookmark: Codable { var name: String; var url: String; var folder: String? = nil; var favorite: Bool? = nil; var icon: String? = nil }
     var tabs: [WKWebView] = []
     var selected = 0
@@ -19,6 +19,8 @@ final class Browser: UIViewController, WKUIDelegate {
     let addressField = UITextField()
     let tabButton = UIButton(type: .system)
     let corner = UIView()
+    var customGestures: [UIGestureRecognizer] = []
+    var gestureKinds: [ObjectIdentifier: BrowserGesture] = [:]
     let floatingButton = UIButton(type: .system)
     var pendingToolbarHide: DispatchWorkItem?
     var scrollDirection = 0
@@ -54,6 +56,7 @@ final class Browser: UIViewController, WKUIDelegate {
         NSLayoutConstraint.activate([corner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), corner.leadingAnchor.constraint(equalTo: view.leadingAnchor), corner.widthAnchor.constraint(equalToConstant: 48), corner.heightAnchor.constraint(equalToConstant: 48)])
         corner.addGestureRecognizer(tap)
         setupFloatingNavigation()
+        installCustomGestures()
         let session = storage.loadSession()
         let previous = session.tabs.firstIndex { $0.id == session.selectedID } ?? 0
         restoring = true
