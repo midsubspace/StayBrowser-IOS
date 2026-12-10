@@ -150,7 +150,7 @@ extension Panel {
         }
         stack.addArrangedSubview(button("Reset bookmark appearance", "arrow.counterclockwise") { [weak self] in
             guard let s = self else { return }
-            for key in ["markFont", "markSpacing", "markShade", "markIcon", "markDomains", "markCounts", "markContrast", "markLayout"] { s.browser.defaults.removeObject(forKey: key) }
+            for key in ["markFont", "markSpacing", "markShade", "markIcon", "markDomains", "markCounts", "markContrast", "markLayout", "compactMarkList", "expandedMarkHeader", "folderPickerLayout", "markSearchLocal"] { s.browser.defaults.removeObject(forKey: key) }
             s.render()
         })
     }
