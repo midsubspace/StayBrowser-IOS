@@ -1,0 +1,18 @@
+# 1. Scope and acceptance
+Effective and revised December 9, 2026 (project local date). Proposed project terms for Stay Browser by Midsubspace. These terms are not lawyer-reviewed.
+# 2. Use of the software
+Stay Browser is an experimental personal browsing application. Use it lawfully and respect website terms, intellectual property and other applicable rights. No permission to access restricted systems is granted.
+# 3. Availability and compatibility
+Development builds may contain defects, change without notice or cease to work. iOS versions, WebKit behavior, signing requirements and third-party websites affect availability. No guarantee of continuous service or compatibility is made.
+# 4. Data and backups
+Keep independent copies of important information. Session restoration does not guarantee restoration of live page state. Updates, crashes, signing changes or uninstalling may cause data loss.
+# 5. Privacy and security
+Private browsing is not anonymity or a security guarantee. Review the Privacy and Data collection policies. Do not rely on the app as the sole protection for sensitive information.
+# 6. Third-party services
+Websites, search providers, Apple and signing services have their own terms and policies. Their content and availability are outside the developer's control.
+# 7. Intellectual property
+Project and third-party rights remain with their respective owners. Source availability alone does not grant a license beyond any applicable repository license or legal permission. Apple and other marks belong to their owners.
+# 8. Warranty and liability
+To the extent permitted by applicable law, the software is provided as is and as available, without warranties of fitness, uninterrupted operation or error-free performance. To the extent permitted by law, the developer is not responsible for indirect or consequential losses arising from use. Nothing in these terms excludes rights or liabilities that cannot lawfully be excluded.
+# 9. Changes and contact
+Updated terms may accompany future builds. Questions and defects can be reported through the GitHub repository. Avoid including sensitive information in public issues.
