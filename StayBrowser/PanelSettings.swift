@@ -25,7 +25,7 @@ extension Panel {
         guard let category = settingsCategory else {
             heading("Settings")
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
-            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Tab manager", "square.on.square"), ("Bookmark manager", "bookmark"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
+            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Tab manager", "square.on.square"), ("Startup and links", "arrow.up.right.square"), ("Bookmark manager", "bookmark"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
                 stack.addArrangedSubview(button(title, icon) { [weak self] in self?.settingsCategory = title; self?.render() })
             }
             return
@@ -35,6 +35,8 @@ extension Panel {
         switch category {
         case "Bookmark manager":
             renderMarkAppearance()
+        case "Startup and links":
+            renderStartupLinks()
         case "Tab manager":
             renderTabAppearance()
         case "Search engines":
@@ -154,6 +156,31 @@ extension Panel {
         stack.addArrangedSubview(button("Reset history appearance", "arrow.counterclockwise") { [weak self] in
             guard let s = self else { return }
             for key in ["historyFont", "historySpacing", "historyShade", "historyContrast"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
+        })
+    }
+}
+
+extension Panel {
+    func renderStartupLinks() {
+        heading("On cold launch")
+        for (value, title) in [("restore", "Restore all normal tabs"), ("home", "Start with homepage"), ("pinned", "Restore pinned tabs only")] {
+            let current = browser.defaults.string(forKey: "startupMode") ?? "restore"
+            stack.addArrangedSubview(button(title, current == value ? "checkmark.circle.fill" : "circle") { [weak self] in
+                guard let s = self else { return }
+                if value == "restore" { s.browser.defaults.set(value, forKey: "startupMode"); s.render(); return }
+                let a = UIAlertController(title: title + "?", message: "On the next cold launch, tabs excluded by this setting will be removed from the saved open session. Bookmarks and history are unchanged.", preferredStyle: .alert)
+                a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                a.addAction(UIAlertAction(title: "Confirm", style: .default) { _ in s.browser.defaults.set(value, forKey: "startupMode"); s.render() }); s.present(a, animated: true)
+            })
+        }
+        let first = browser.defaults.bool(forKey: "startupFirstTab")
+        stack.addArrangedSubview(button(first ? "Select first restored tab" : "Select last active tab", "square.on.square") { [weak self] in self?.browser.defaults.set(!first, forKey: "startupFirstTab"); self?.render() })
+        heading("Links requesting a new window")
+        for (value, title) in [("foreground", "New foreground tab"), ("background", "New background tab"), ("current", "Current tab")] {
+            stack.addArrangedSubview(button(title, (browser.defaults.string(forKey: "popupBehavior") ?? "foreground") == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: "popupBehavior"); self?.render() })
+        }
+        stack.addArrangedSubview(button("Reset startup and link settings", "arrow.counterclockwise") { [weak self] in
+            guard let s = self else { return }; for key in ["startupMode", "startupFirstTab", "popupBehavior"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
         })
     }
 }
