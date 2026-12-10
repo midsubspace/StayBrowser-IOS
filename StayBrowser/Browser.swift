@@ -62,7 +62,7 @@ final class Browser: UIViewController, WKUIDelegate, UIGestureRecognizerDelegate
         corner.addGestureRecognizer(tap)
         setupFloatingNavigation()
         installCustomGestures()
-        let session = storage.loadSession()
+        let session = startupSession()
         let previous = session.tabs.firstIndex { $0.id == session.selectedID } ?? 0
         restoring = true
         for record in session.tabs { addTab(record.url, record: record) }
