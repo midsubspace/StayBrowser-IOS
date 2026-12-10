@@ -58,24 +58,7 @@ extension Panel {
                 s.present(a, animated: true)
             })
         case "Device controls":
-            heading("Screen brightness")
-            let brightnessLabel = UILabel()
-            brightnessLabel.textColor = .white
-            brightnessLabel.font = .monospacedDigitSystemFont(ofSize: 16, weight: .medium)
-            brightnessLabel.text = "\(Int((UIScreen.main.brightness * 100).rounded()))%"
-            stack.addArrangedSubview(brightnessLabel)
-            let brightness = UISlider()
-            brightness.minimumValue = 0
-            brightness.maximumValue = 1
-            brightness.value = Float(UIScreen.main.brightness)
-            brightness.minimumTrackTintColor = .systemBlue
-            brightness.accessibilityLabel = "Screen brightness"
-            brightness.addAction(UIAction { [weak brightness, weak brightnessLabel] _ in
-                guard let value = brightness?.value else { return }
-                UIScreen.main.brightness = CGFloat(value)
-                brightnessLabel?.text = "\(Int((value * 100).rounded()))%"
-            }, for: .valueChanged)
-            stack.addArrangedSubview(brightness)
+            renderDeviceControls()
         case "History":
             heading("History retention")
             for (mode, label) in [("manual", "Manual deletion only"), ("never", "Never delete"), ("auto", "Automatic deletion")] {
