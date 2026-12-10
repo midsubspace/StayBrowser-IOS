@@ -39,6 +39,7 @@ final class Panel: UIViewController {
     var historyFilter = 0
     var foldersOnly = false
     var sorted = false
+    var markReordering = false
     var folders: [String] {
         get { browser.defaults.stringArray(forKey: "folders") ?? [] }
         set { browser.defaults.set(newValue, forKey: "folders") }
