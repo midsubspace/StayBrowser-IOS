@@ -34,24 +34,45 @@ extension Panel {
         search.searchTextField.addAction(UIAction { [weak search] _ in search?.resignFirstResponder() }, for: .editingDidEndOnExit)
         stack.addArrangedSubview(button("Copy document", "doc.on.doc") { UIPasteboard.general.string = body })
     }
+    static let settingCategories = ["General","Search engines","Tab manager","Bookmark manager","Startup and sessions","Link behavior","Appearance","Toolbar appearance","Full screen","Gestures","Navigation bar","Device controls","History","About Stay Browser"]
+    func settingControls(_ root: UIView) -> [(String, UIView)] {
+        if let b = root as? UIButton { return [(b.configuration?.title ?? b.title(for: .normal) ?? b.accessibilityLabel ?? "", b)] }
+        if let slider = root as? UISlider { return [(slider.accessibilityLabel ?? "", slider)] }
+        if let field = root as? UITextField { return [(field.accessibilityLabel ?? field.placeholder ?? "", field)] }
+        if let segment = root as? UISegmentedControl { return [( (0..<segment.numberOfSegments).compactMap { segment.titleForSegment(at: $0) }.joined(separator: " / "), segment)] }
+        return root.subviews.flatMap { settingControls($0) }
+    }
     func renderSettingMatches() {
-        let entries: [(String,[String])] = [
-            ("General",["Change homepage"]),("Search engines",["Normal search engine","Private search engine","Custom search URL"]),
-            ("Tab manager",["Title size","Thumbnail height","Card spacing","Card background brightness","Website domains","Webpage previews","High contrast","Grid","Large","List","Compact list","Full-width pinned cards","Header"]),
-            ("Bookmark manager",["Title size","Icon size","Card spacing","Background brightness","Website domains","Folder counts","High contrast","Grid","Large","List","Compact list","Expanded header"]),
-            ("Startup and sessions",["Startup behavior","Restore all tabs","Pinned tabs","Homepage","Last active tab","Session archive","Restore session scroll","Duplicate scroll"]),
-            ("Link behavior",["Ordinary hyperlinks","External website links","New-window links","Bookmark links","History links","Long-pressed links"]),
-            ("Appearance",["Status bar"]),("Toolbar appearance",["Toolbar height","Icon size","Spacing","Opacity","Color","Border","Blur","Haptics","Position","Labels"]),
-            ("Full screen",["Auto hide toolbar","Scroll","Floating navigation","Reveal delay"]),("Gestures",["Corner gestures","Two-finger gestures","Toolbar gestures"]),
-            ("Navigation bar",["Browser toolbar","Button actions","Button order","Reset navigation defaults"]),("Device controls",["Brightness","Volume","Flashlight","Orientation","Keep awake","Battery","Clock","Guided Access"]),
-            ("History",["History retention","Automatic deletion","Manual deletion","Never delete"]),("About Stay Browser",Self.aboutDocuments.map { $0.0 } + ["Version","Build","Developer"])
-        ]
+        let keywords = ["General":"home start page address", "Search engines":"google duckduckgo bing brave yahoo custom query private", "Tab manager":"tabs pin group grid list drag preview thumbnail", "Bookmark manager":"folder favorite bookmark icon sort", "Startup and sessions":"restore recovery archive scroll launch", "Link behavior":"popup external hyperlink background foreground private long press", "Appearance":"status bar", "Toolbar appearance":"color opacity size border blur haptic", "Full screen":"immersive hide floating scroll", "Gestures":"tap swipe corner", "Navigation bar":"toolbar button action order", "Device controls":"brightness volume flashlight torch orientation battery clock guided access", "History":"retention delete visits", "About Stay Browser":"privacy terms data collection developer version roadmap"]
+        let words = settingsQuery.lowercased().split(whereSeparator: { $0.isWhitespace })
         var found = false
-        for (category, names) in entries {
-            for name in names where (category + " " + name).localizedCaseInsensitiveContains(settingsQuery) {
-                found = true; stack.addArrangedSubview(button(name + " · " + category, "magnifyingglass") { [weak self] in self?.settingsCategory = category == "About Stay Browser" && Self.aboutDocuments.contains(where: { $0.0 == name }) ? "About: " + name : category; self?.render() })
+        for category in Self.settingCategories {
+            let probe = Panel(browser: browser)
+            probe.settingsCategory = category
+            probe.renderSettings()
+            var seen = Set<String>()
+            for (name, _) in probe.settingControls(probe.stack) where !name.isEmpty && !name.hasPrefix("Back to") && seen.insert(name).inserted {
+                let searchable = (name + " " + category + " " + (keywords[category] ?? "")).lowercased()
+                guard words.allSatisfy({ searchable.contains($0) }) else { continue }
+                found = true
+                stack.addArrangedSubview(button(name + " · " + category, "magnifyingglass") { [weak self] in
+                    guard let s = self else { return }
+                    s.settingsCategory = category == "About Stay Browser" && Self.aboutDocuments.contains(where: { $0.0 == name }) ? "About: " + name : category
+                    s.settingFocus = name; s.render()
+                })
             }
         }
         if !found { heading("No matching settings") }
+    }
+    func focusSettingIfNeeded() {
+        guard let name = settingFocus else { return }; settingFocus = nil
+        guard let target = settingControls(stack).first(where: { $0.0 == name })?.1, let scroll = settingScroll else { return }
+        view.layoutIfNeeded()
+        let rect = target.convert(target.bounds, to: scroll).insetBy(dx: 0, dy: -12)
+        scroll.scrollRectToVisible(rect, animated: false)
+        let border = target.layer.borderColor, width = target.layer.borderWidth
+        target.layer.borderColor = UIColor.systemYellow.cgColor; target.layer.borderWidth = 2
+        UIAccessibility.post(notification: .layoutChanged, argument: target)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak target] in target?.layer.borderColor = border; target?.layer.borderWidth = width }
     }
 }
