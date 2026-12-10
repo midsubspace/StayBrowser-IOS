@@ -77,3 +77,11 @@ var grouped = next.tabs[0]
 grouped.groupID = group.id
 storage.saveSession(BrowserSessionRecord(tabs: [grouped], selectedID: grouped.id))
 check(storage.loadSession().tabs.first?.groupID == group.id, "group membership persists")
+
+grouped.pinned = true
+storage.saveSession(BrowserSessionRecord(tabs: [grouped], selectedID: grouped.id))
+check(storage.loadSession().tabs.first?.pinned == true, "pinned tab persists")
+check(storage.loadSession().tabs.first?.groupID == group.id, "pin preserves group membership")
+grouped.pinned = false
+storage.saveSession(BrowserSessionRecord(tabs: [grouped], selectedID: grouped.id))
+check(storage.loadSession().tabs.first?.pinned == false, "unpin persists")
