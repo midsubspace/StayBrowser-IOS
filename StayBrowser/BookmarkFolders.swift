@@ -12,6 +12,7 @@ extension Panel {
             let p = parent.isEmpty ? n : parent + "/" + n
             guard !s.folders.contains(p) else { return }
             if let old = old {
+                s.moveFolderMetadata(old, p)
                 s.folders = s.folders.map { $0 == old || $0.hasPrefix(old + "/") ? p + String($0.dropFirst(old.count)) : $0 }
                 for i in s.browser.bookmarks.indices { let f = s.browser.bookmarks[i].folder ?? ""; if f == old || f.hasPrefix(old + "/") { s.browser.bookmarks[i].folder = p + String(f.dropFirst(old.count)) } }
             } else { s.folders.append(p) }
