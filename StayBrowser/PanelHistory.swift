@@ -58,7 +58,7 @@ extension Panel {
             if previous != group { heading(group); previous = group }
             let host = URL(string: url)?.host ?? url
             historyCard(titles[url] ?? host, detail: host + (date.map { " · " + $0.formatted(date: .omitted, time: .shortened) } ?? ""), icon: "clock", open: { [weak self] in
-                guard let s = self else { return }; s.browser.navigate(s.browser.current, url); s.dismiss(animated: true)
+                self?.openManagedLink(url, key: "historyLinkBehavior")
             }, options: { [weak self] in self?.historyOptions(url) })
         }
         if urls.isEmpty { heading("No matching history") }
