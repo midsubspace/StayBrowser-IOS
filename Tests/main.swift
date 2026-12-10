@@ -66,3 +66,14 @@ check(NavigationConfiguration.load(defaults).binding(.quick).tap == .quick, "inv
 defaults.set(corrupt, forKey: NavigationConfiguration.key)
 check(NavigationConfiguration.load(defaults).valid, "corrupt navigation fallback")
 print("Navigation regression tests passed")
+
+let group = BrowserTabGroup(name: "Reading", icon: "book")
+storage.saveGroups([group])
+check(storage.loadGroups().first?.id == group.id, "tab group stable ID")
+check(storage.loadGroups().first?.icon == "book", "tab group icon persists")
+storage.saveGroups([group, group])
+check(storage.loadGroups().count == 1, "duplicate group rejected")
+var grouped = next.tabs[0]
+grouped.groupID = group.id
+storage.saveSession(BrowserSessionRecord(tabs: [grouped], selectedID: grouped.id))
+check(storage.loadSession().tabs.first?.groupID == group.id, "group membership persists")
