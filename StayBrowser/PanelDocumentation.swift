@@ -2,20 +2,36 @@ import UIKit
 
 extension Panel {
     func renderAboutDocument(_ title: String, _ body: String) {
-        if title == "Changelog" || title == "Planned features" {
-            let entries = body.components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            var sections: [(String,String)] = []
-            for line in entries {
-                if line.first?.isNumber == true { sections.append((line.components(separatedBy: " — ").first ?? line, line)) }
-                else if !sections.isEmpty { sections[sections.count-1].1 += "\n" + line }
-            }
-            for (name, text) in sections {
-                let detail = UITextView(); detail.text = text; detail.textColor = .white; detail.backgroundColor = .clear; detail.font = .systemFont(ofSize: 16); detail.isEditable = false; detail.isScrollEnabled = false; detail.isHidden = true
-                stack.addArrangedSubview(button(name, "chevron.down") { detail.isHidden.toggle() }); stack.addArrangedSubview(detail)
-            }
-        } else {
-            for (i, paragraph) in body.components(separatedBy: "\n\n").enumerated() { if i > 0 { heading("Section " + String(i+1)) }; aboutText(paragraph) }
+        let search = UISearchBar(); search.placeholder = "Search " + title.lowercased(); search.searchTextField.clearButtonMode = .always; search.searchBarStyle = .minimal
+        stack.addArrangedSubview(search)
+        let results = UIStackView(); results.axis = .vertical; results.spacing = 10; stack.addArrangedSubview(results)
+        var sections: [(String,String)] = []
+        for line in body.components(separatedBy: "\n") {
+            if line.hasPrefix("# ") { sections.append((String(line.dropFirst(2)), "")) }
+            else if sections.isEmpty { sections.append((title,line)) }
+            else { sections[sections.count-1].1 += line + "\n" }
         }
+        let expandable = title == "Changelog" || title == "Planned features"
+        func refresh(_ query: String) {
+            for v in results.arrangedSubviews { results.removeArrangedSubview(v); v.removeFromSuperview() }
+            var found = false
+            for (name, value) in sections where query.isEmpty || (name + " " + value).localizedCaseInsensitiveContains(query) {
+                found = true
+                let detail = UITextView(); detail.text = value.replacingOccurrences(of: "## ", with: "").trimmingCharacters(in: .whitespacesAndNewlines); detail.textColor = .white; detail.backgroundColor = .clear; detail.font = .preferredFont(forTextStyle: .body); detail.adjustsFontForContentSizeCategory = true; detail.isEditable = false; detail.isSelectable = true; detail.isScrollEnabled = false; detail.isHidden = expandable && query.isEmpty
+                if expandable {
+                    var config = UIButton.Configuration.filled(); config.title = name; config.image = UIImage(systemName: detail.isHidden ? "chevron.right" : "chevron.down"); config.imagePadding = 8; config.baseBackgroundColor = UIColor(white: 0.18, alpha: 1); config.baseForegroundColor = .white
+                    let toggle = UIButton(configuration: config); toggle.contentHorizontalAlignment = .leading; toggle.titleLabel?.numberOfLines = 0
+                    toggle.addAction(UIAction { [weak toggle, weak detail] _ in guard let detail = detail else { return }; detail.isHidden.toggle(); toggle?.configuration?.image = UIImage(systemName: detail.isHidden ? "chevron.right" : "chevron.down") }, for: .touchUpInside); results.addArrangedSubview(toggle)
+                } else {
+                    let heading = UILabel(); heading.text = name; heading.font = .preferredFont(forTextStyle: .headline); heading.textColor = .white; heading.numberOfLines = 0; results.addArrangedSubview(heading)
+                }
+                results.addArrangedSubview(detail)
+            }
+            if !found { let label = UILabel(); label.text = "No matching sections"; label.textColor = .lightGray; results.addArrangedSubview(label) }
+        }
+        refresh("")
+        search.searchTextField.addAction(UIAction { [weak search] _ in refresh(search?.text ?? "") }, for: .editingChanged)
+        search.searchTextField.addAction(UIAction { [weak search] _ in search?.resignFirstResponder() }, for: .editingDidEndOnExit)
         stack.addArrangedSubview(button("Copy document", "doc.on.doc") { UIPasteboard.general.string = body })
     }
     func renderSettingMatches() {
