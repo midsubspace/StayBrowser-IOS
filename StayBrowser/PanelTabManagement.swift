@@ -28,6 +28,7 @@ extension Panel {
             for i in indices {
                 let id = browser.tabRecords[i].id
                 let row = TabReorderRow(id: id, title: browser.tabName(i))
+                configureTabDrag(row, id: id)
                 row.onMove = { [weak self] source, target in self?.browser.reorderTab(source, before: target); self?.render() }
                 stack.addArrangedSubview(row)
             }
@@ -38,6 +39,13 @@ extension Panel {
 final class TabReorderRow: UIView, UIDragInteractionDelegate, UIDropInteractionDelegate {
     let id: UUID
     var onMove: ((UUID, UUID) -> Void)?
+    var onDrag: ((Bool) -> Void)?
+    var accepts: ((UUID) -> Bool)?
+    var haptics = false
+    private var edgeTimer: Timer?
+    private weak var edgeScroll: UIScrollView?
+    private var edgeDelta: CGFloat = 0
+    deinit { edgeTimer?.invalidate() }
     init(id: UUID, title: String, content: UIView? = nil) {
         self.id = id; super.init(frame: .zero)
         backgroundColor = UIColor(white: 0.18, alpha: 1); layer.cornerRadius = 10
@@ -56,18 +64,33 @@ final class TabReorderRow: UIView, UIDragInteractionDelegate, UIDropInteractionD
     }
     required init?(coder: NSCoder) { fatalError() }
     func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
+        onDrag?(true)
         let item = UIDragItem(itemProvider: NSItemProvider(object: "Tab" as NSString)); item.localObject = id; return [item]
     }
-    func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool { session.localDragSession != nil && session.items.first?.localObject is UUID }
+    func dragInteraction(_ interaction: UIDragInteraction, session: UIDragSession, didEndWith operation: UIDropOperation) { onDrag?(false); stopEdge() }
+    func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool { guard session.localDragSession != nil, let source = session.items.first?.localObject as? UUID else { return false }; return accepts?(source) ?? (source != id) }
+    func stopEdge() { edgeTimer?.invalidate(); edgeTimer = nil; edgeScroll = nil; edgeDelta = 0; layer.borderWidth = 0 }
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidExit session: UIDropSession) { stopEdge() }
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnd session: UIDropSession) { stopEdge() }
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnter session: UIDropSession) { layer.borderColor = UIColor.systemBlue.cgColor; layer.borderWidth = 2; if haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred() } }
     func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
         var ancestor = superview
         while let v = ancestor {
             if let scroll = v as? UIScrollView {
                 let y = session.location(in: scroll).y - scroll.contentOffset.y
-                let delta: CGFloat = y < 65 ? -12 : y > scroll.bounds.height - 65 ? 12 : 0
-                let low = -scroll.adjustedContentInset.top
-                let high = max(low, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
-                if delta != 0 { scroll.contentOffset.y = min(high, max(low, scroll.contentOffset.y + delta)) }
+                let edge: CGFloat = 75
+                edgeDelta = y < edge ? -min(24, max(0, (edge-y)/edge*24)) : y > scroll.bounds.height-edge ? min(24, max(0, (y-scroll.bounds.height+edge)/edge*24)) : 0
+                edgeScroll = scroll
+                if edgeDelta == 0 { edgeTimer?.invalidate(); edgeTimer = nil }
+                else if edgeTimer == nil {
+                    let timer = Timer(timeInterval: 0.03, repeats: true) { [weak self] _ in
+                        guard let s = self, let scroll = s.edgeScroll else { return }
+                        let low = -scroll.adjustedContentInset.top
+                        let high = max(low, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
+                        scroll.contentOffset.y = min(high, max(low, scroll.contentOffset.y + s.edgeDelta))
+                    }
+                    edgeTimer = timer; RunLoop.main.add(timer, forMode: .common)
+                }
                 break
             }
             ancestor = v.superview
@@ -75,7 +98,8 @@ final class TabReorderRow: UIView, UIDragInteractionDelegate, UIDropInteractionD
         return UIDropProposal(operation: .move)
     }
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
-        guard let source = session.items.first?.localObject as? UUID else { return }
+        stopEdge()
+        guard let source = session.items.first?.localObject as? UUID, accepts?(source) ?? (source != id) else { return }
         DispatchQueue.main.async { [weak self] in guard let s = self else { return }; s.onMove?(source, s.id) }
     }
 }
