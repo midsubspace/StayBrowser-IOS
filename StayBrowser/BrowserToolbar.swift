@@ -92,7 +92,7 @@ extension Browser {
             b.addAction(UIAction { [weak self] _ in self?.performButton(binding.button) }, for: .touchUpInside)
             if binding.hold != .none {
                 let hold = UILongPressGestureRecognizer(target: self, action: #selector(toolbarHold(_:)))
-                hold.minimumPressDuration = 0.5
+                hold.minimumPressDuration = gestureHoldDuration
                 hold.cancelsTouchesInView = true
                 b.addGestureRecognizer(hold)
             }
