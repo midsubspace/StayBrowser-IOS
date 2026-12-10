@@ -70,7 +70,7 @@ extension Panel {
             let filter = button(ungroupedTabsOnly ? "Ungrouped" : group?.name ?? "All groups", "folder") {}
             var actions = [UIAction(title: "All groups") { [weak self] _ in self?.tabGroupFilter = nil; self?.ungroupedTabsOnly = false; self?.render() },
                            UIAction(title: "Ungrouped") { [weak self] _ in self?.tabGroupFilter = nil; self?.ungroupedTabsOnly = true; self?.render() }]
-            for g in groups { actions.append(UIAction(title: g.name, image: UIImage(systemName: g.icon)) { [weak self] _ in self?.tabGroupFilter = g.id; self?.ungroupedTabsOnly = false; self?.render() }) }
+            for g in groups { actions.append(UIAction(title: g.name + " (\(browser.tabRecords.filter { $0.groupID == g.id }.count))", image: UIImage(systemName: g.icon)) { [weak self] _ in self?.tabGroupFilter = g.id; self?.ungroupedTabsOnly = false; self?.render() }) }
             filter.menu = UIMenu(children: actions); filter.showsMenuAsPrimaryAction = true
             tabBarRow([filter, button(group == nil ? "New group" : "Group options", "ellipsis") { [weak self] in
                 guard let s = self else { return }; if let g = group { s.groupOptions(g) } else { s.editTabGroup(nil) }
@@ -93,17 +93,23 @@ extension Panel {
             if let filter = tabGroupFilter { return r.groupID == filter }
             return !ungroupedTabsOnly || !groups.contains { $0.id == r.groupID }
         }
-        if !mode && !groups.isEmpty && tabQuery.isEmpty && tabReordering {
-            heading("Drop onto a group")
+        tabDropTargets = nil
+        if !mode && tabQuery.isEmpty {
+            let targets = UIStackView(); targets.axis = .vertical; targets.spacing = 6; targets.isHidden = !tabDragActive; tabDropTargets = targets
+            let label = UILabel(); label.text = "Drop onto a group"; label.textColor = .white; targets.addArrangedSubview(label)
+            let ungrouped = TabReorderRow(id: UUID(), title: "Ungrouped"); ungrouped.interactions.filter { $0 is UIDragInteraction }.forEach { ungrouped.removeInteraction($0) }; ungrouped.accepts = { [weak self] id in self?.browser.privateTabIDs.contains(id) == false }; ungrouped.onMove = { [weak self] id, _ in guard let s = self, let i = s.browser.tabRecords.firstIndex(where: { $0.id == id }) else { return }; s.browser.tabRecords[i].groupID = nil; s.browser.persistSession(); s.render() }; targets.addArrangedSubview(ungrouped)
             for group in groups {
                 let target = TabReorderRow(id: group.id, title: group.name)
                 target.interactions.filter { $0 is UIDragInteraction }.forEach { target.removeInteraction($0) }
+                target.accepts = { [weak self] id in self?.browser.privateTabIDs.contains(id) == false }
+                target.haptics = browser.defaults.bool(forKey: "tabDragHaptics")
                 target.onMove = { [weak self] source, _ in
                     guard let s = self, !s.browser.privateTabIDs.contains(source), let i = s.browser.tabRecords.firstIndex(where: { $0.id == source }) else { return }
                     s.browser.tabRecords[i].groupID = group.id; s.browser.persistSession(); s.render()
                 }
-                stack.addArrangedSubview(target)
+                targets.addArrangedSubview(target)
             }
+            stack.addArrangedSubview(targets)
         }
         if visible.isEmpty { heading("No tabs"); return }
         if tabReordering { renderTabReorder(visible); return }
@@ -123,8 +129,9 @@ extension Panel {
     func tabCard(_ index: Int, privateMode: Bool) -> UIView {
         let web = browser.tabs[index], record = browser.tabRecords[index], id = record.id
         let title = browser.tabName(index)
+        let compact = (tabLayout == 2 && browser.defaults.bool(forKey: "compactTabList")) || (record.pinned && browser.defaults.bool(forKey: "compactPinnedSection"))
         let card = UIStackView(); card.axis = .vertical; card.spacing = tabLayout == 2 && browser.defaults.bool(forKey: "compactTabList") ? 0 : 4
-        card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 4, left: 6, bottom: 8, right: 6)
+        card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: compact ? 2 : 4, left: 6, bottom: compact ? 2 : 8, right: 6)
         let shade = CGFloat(tabNumber("tabShade", 18, 8, 40)) / 100
         card.backgroundColor = UIColor(white: tabContrast ? 0.08 : shade, alpha: 1); card.layer.cornerRadius = 12
         card.layer.borderWidth = index == browser.selected ? 2 : (tabContrast ? 1 : 0)
@@ -132,7 +139,7 @@ extension Panel {
         let badge = UILabel(); badge.font = .boldSystemFont(ofSize: 12); badge.textColor = .white
         badge.text = [index == browser.selected ? "✓" : "", record.pinned ? "📌" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
         badge.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let more = tabIcon("ellipsis", "Options for " + title) { [weak self] in self?.tabCardOptions(id) }
+        let more = tabIcon("ellipsis", "Options for " + title) {}
         more.menu = UIMenu(children: [
             UIMenu(title: "Organize", children: [
                 UIAction(title: "Rename") { [weak self] _ in self?.renameTab(id) },
@@ -151,8 +158,8 @@ extension Panel {
             ])
         ]); more.showsMenuAsPrimaryAction = true
         let close = tabIcon("xmark.circle.fill", "Close " + title) { [weak self] in self?.closeTabCard(id) }
-        card.addArrangedSubview(UIStackView(arrangedSubviews: [badge, more, close]))
-        if tabLayout != 2 && tabPreviews {
+        let controls = UIStackView(arrangedSubviews: [badge, UIView(), more, close]); card.addArrangedSubview(controls)
+        if tabLayout != 2 && tabPreviews && !compact {
             let preview = UIImageView(image: UIImage(systemName: "globe"))
             preview.backgroundColor = UIColor(white: 0.25, alpha: 1); preview.layer.cornerRadius = 6; preview.clipsToBounds = true
             preview.tintColor = .white; preview.contentMode = .scaleAspectFit
@@ -171,12 +178,16 @@ extension Panel {
         }
         let label = UILabel(); label.text = title; label.textColor = .white
         label.font = .systemFont(ofSize: CGFloat(tabNumber("tabFont", 16, 12, 24)), weight: .semibold)
-        label.numberOfLines = 2; label.lineBreakMode = .byTruncatingTail
+        label.numberOfLines = (compact || (tabLayout == 2 && browser.defaults.bool(forKey: "tabSingleLine"))) ? 1 : 2; label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         label.isUserInteractionEnabled = true; label.tag = index
         label.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tabPreviewTap(_:))))
         label.accessibilityTraits = .button
-        card.addArrangedSubview(label)
+        if compact {
+            controls.insertArrangedSubview(label, at: 1); controls.arrangedSubviews[2].isHidden = true
+        } else if tabLayout == 2 && browser.defaults.bool(forKey: "tabListIcons") {
+            let icon = UIImageView(image: UIImage(systemName: "globe")); icon.tintColor = .white; icon.widthAnchor.constraint(equalToConstant: 22).isActive = true; card.addArrangedSubview(UIStackView(arrangedSubviews: [icon,label]))
+        } else { card.addArrangedSubview(label) }
         if tabDomains {
             let domain = UILabel(); domain.text = web.url?.host ?? URL(string: browser.savedURLs[index])?.host ?? ""
             domain.textColor = tabContrast ? .white : UIColor(white: 0.82, alpha: 1)
@@ -185,8 +196,17 @@ extension Panel {
             card.addArrangedSubview(domain)
         }
         let wrapper = TabReorderRow(id: id, title: "", content: card)
+        configureTabDrag(wrapper, id: id)
         wrapper.onMove = { [weak self] source, target in self?.browser.reorderTab(source, before: target); self?.render() }
         return wrapper
+    }
+    func configureTabDrag(_ row: TabReorderRow, id: UUID) {
+        row.haptics = browser.defaults.bool(forKey: "tabDragHaptics")
+        row.accepts = { [weak self] source in
+            guard let s = self, source != id, let a = s.browser.tabRecords.first(where: { $0.id == source }), let b = s.browser.tabRecords.first(where: { $0.id == id }) else { return false }
+            return a.pinned == b.pinned && s.browser.privateTabIDs.contains(source) == s.browser.privateTabIDs.contains(id)
+        }
+        row.onDrag = { [weak self] active in self?.tabDragActive = active; self?.tabDropTargets?.isHidden = !active }
     }
     @objc func tabPreviewTap(_ gesture: UITapGestureRecognizer) {
         guard let i = gesture.view?.tag, browser.tabRecords.indices.contains(i) else { return }
