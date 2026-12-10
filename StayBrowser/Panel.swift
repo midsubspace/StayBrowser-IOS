@@ -15,6 +15,10 @@ final class Panel: UIViewController {
     var ungroupedTabsOnly = false
     var bookmarksOnly = false
     var settingsQuery = ""
+    var settingFocus: String?
+    var settingScroll: UIScrollView?
+    var tabDropTargets: UIStackView?
+    var tabDragActive = false
     var settingsOnly = false
     var settingsCategory: String? = nil
     var brightnessOnly = false
@@ -51,7 +55,7 @@ final class Panel: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = brightnessOnly ? UIColor.black.withAlphaComponent(0.88) : .black
-        let scroll = UIScrollView()
+        let scroll = UIScrollView(); settingScroll = scroll
         scroll.translatesAutoresizingMaskIntoConstraints = false
         let shell = UIStackView(arrangedSubviews: [tabHeader, scroll, tabFooter])
         shell.axis = .vertical; shell.spacing = 8
@@ -80,11 +84,15 @@ final class Panel: UIViewController {
         b.layer.borderWidth = 1
         b.layer.borderColor = UIColor.systemBlue.withAlphaComponent(0.25).cgColor
         b.contentHorizontalAlignment = .leading
+        b.titleLabel?.numberOfLines = 0
+        b.accessibilityLabel = title
+        b.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         return b
     }
     func heading(_ title: String) {
         let l = UILabel()
         l.text = title
+        l.numberOfLines = 0; l.accessibilityTraits = .header
         l.font = .systemFont(ofSize: 23, weight: .bold)
         l.textColor = .white
         stack.addArrangedSubview(l)
@@ -109,7 +117,7 @@ final class Panel: UIViewController {
         if bookmarksOnly && !historyOnly { renderBookmarkManager(); return }
         if quickOnly { renderQuick(); return }
         if brightnessOnly { renderBrightness(); return }
-        if settingsOnly { renderSettings(); return }
+        if settingsOnly { renderSettings(); focusSettingIfNeeded(); return }
         renderMainMenu()
     }
     func refreshSearchResults() {
