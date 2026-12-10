@@ -11,9 +11,11 @@ extension Panel {
         for (key,title,fallback) in rows {
             let choices = options + (key == "holdLinkBehavior" ? [("system","Standard iOS menu")] : [])
             let current = browser.defaults.string(forKey: key) ?? fallback
-            let b = button(title + ": " + (choices.first { $0.0 == current }?.1 ?? current), "chevron.down") {}
-            b.menu = UIMenu(children: choices.map { value,name in UIAction(title: name, state: current == value ? .on : .off) { [weak self] _ in self?.browser.defaults.set(value, forKey: key); self?.render() } } + [UIAction(title: "Reset") { [weak self] _ in self?.browser.defaults.removeObject(forKey: key); self?.render() }]); b.showsMenuAsPrimaryAction = true; stack.addArrangedSubview(b)
+            let display = key == "externalLinkBehavior" && browser.defaults.object(forKey: key) == nil ? "Follow ordinary rule" : (choices.first { $0.0 == current }?.1 ?? current)
+            let b = button(title + ": " + display, "chevron.down") {}
+            b.menu = UIMenu(children: choices.map { value,name in UIAction(title: name, state: current == value && !(key == "externalLinkBehavior" && self.browser.defaults.object(forKey: key) == nil) ? .on : .off) { [weak self] _ in self?.browser.defaults.set(value, forKey: key); self?.render() } } + [UIAction(title: key == "externalLinkBehavior" ? "Follow ordinary rule" : "Reset to default") { [weak self] _ in self?.browser.defaults.removeObject(forKey: key); self?.render() }]); b.showsMenuAsPrimaryAction = true; stack.addArrangedSubview(b)
         }
+        aboutText("Private tabs inherit private browsing when opening ordinary foreground or background tabs. Long-press settings control the menu choices, not automatic navigation. New-window links are separate from ordinary links.")
         aboutText("An explicitly selected external website rule overrides the ordinary hyperlink rule when the host changes.")
         stack.addArrangedSubview(button("Reset link preferences", "arrow.counterclockwise") { [weak self] in guard let s = self else { return }; for (key,_,_) in rows { s.browser.defaults.removeObject(forKey: key) }; s.render() })
     }
