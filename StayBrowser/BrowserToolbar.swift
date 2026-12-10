@@ -3,7 +3,11 @@ import WebKit
 
 extension Browser {
     func setToolbar(_ visible: Bool) {
+        cancelAutoHide()
         defaults.set(visible, forKey: "toolbarVisible")
+        applyToolbarVisibility(visible)
+    }
+    func applyToolbarVisibility(_ visible: Bool) {
         chrome.isHidden = !visible
         corner.isHidden = visible
         let top = toolbarAppearance.top
@@ -11,6 +15,7 @@ extension Browser {
         pageTops = tabs.map { $0.topAnchor.constraint(equalTo: visible && top ? chrome.bottomAnchor : view.topAnchor) }
         pageBottoms = tabs.map { $0.bottomAnchor.constraint(equalTo: visible && !top ? chrome.topAnchor : view.bottomAnchor) }
         NSLayoutConstraint.activate(pageTops + pageBottoms)
+        updateFloatingNavigation()
         updateChrome()
     }
     func updateChrome() {
