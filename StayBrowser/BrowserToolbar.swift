@@ -54,9 +54,9 @@ extension Browser {
             b.addAction(UIAction { _ in action() }, for: .touchUpInside)
             return b
         }
-        row.addArrangedSubview(icon("chevron.left", "Back") { [weak self] in self?.current.goBack() })
-        row.addArrangedSubview(icon("chevron.right", "Forward") { [weak self] in self?.current.goForward() })
-        let bookmarkButton = icon("bookmark", "Bookmarks") { [weak self] in self?.showBookmarks() }
+        row.addArrangedSubview(icon("chevron.left", "Back") { [weak self] in self?.performButton(.back) })
+        row.addArrangedSubview(icon("chevron.right", "Forward") { [weak self] in self?.performButton(.forward) })
+        let bookmarkButton = icon("bookmark", "Bookmarks") { [weak self] in self?.performButton(.bookmarks) }
         bookmarkButton.accessibilityHint = "Hold to bookmark the current page"
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(bookmarkCurrentPage(_:)))
         hold.minimumPressDuration = 0.5
@@ -66,9 +66,9 @@ extension Browser {
         tabButton.tintColor = .white
         tabButton.setImage(UIImage(systemName: "square.on.square"), for: .normal)
         tabButton.accessibilityLabel = "Tabs"
-        tabButton.addAction(UIAction { [weak self] _ in self?.menu() }, for: .touchUpInside)
+        tabButton.addAction(UIAction { [weak self] _ in self?.performButton(.tabs) }, for: .touchUpInside)
         row.addArrangedSubview(tabButton)
-        let menuButton = icon("ellipsis", "Menu") { [weak self] in self?.menu() }
+        let menuButton = icon("ellipsis", "Menu") { [weak self] in self?.performButton(.menu) }
         menuButton.accessibilityHint = "Hold for configurable quick action"
         let menuHold = UILongPressGestureRecognizer(target: self, action: #selector(menuLongPress(_:)))
         menuHold.minimumPressDuration = 0.5
