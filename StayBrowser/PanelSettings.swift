@@ -26,6 +26,7 @@ extension Panel {
             if !liveSearchRefresh {
                 let search = UISearchBar(); search.placeholder = "Search settings"; search.text = settingsQuery; search.searchTextField.clearButtonMode = .always
                 search.searchTextField.addAction(UIAction { [weak self, weak search] _ in self?.settingsQuery = search?.text ?? ""; self?.refreshSearchResults() }, for: .editingChanged)
+                search.searchTextField.addAction(UIAction { [weak search] _ in search?.resignFirstResponder() }, for: .editingDidEndOnExit)
                 tabHeader.addArrangedSubview(search)
             }
             heading("Settings")
@@ -45,15 +46,23 @@ extension Panel {
         case "About Stay Browser": renderAbout()
         case "Link behavior": renderCompactLinks()
         case "Bookmark manager":
+            heading("Card appearance")
             renderMarkAppearance()
+            heading("Layout preferences")
             managerToggle("Compact list", key: "compactMarkList")
             managerToggle("Expanded header", key: "expandedMarkHeader")
         case "Startup and links", "Startup and sessions":
             renderStartupLinks()
         case "Tab manager":
+            heading("Card appearance")
             renderTabAppearance()
+            heading("Layout preferences")
             managerToggle("Compact list", key: "compactTabList")
             managerToggle("Full-width pinned cards", key: "widePinnedCards")
+            managerToggle("Compact pinned section", key: "compactPinnedSection")
+            managerToggle("List website icons", key: "tabListIcons")
+            managerToggle("List single-line titles", key: "tabSingleLine")
+            managerToggle("Manager drag haptics", key: "tabDragHaptics")
             let expanded = browser.defaults.bool(forKey: "expandedTabHeader")
             stack.addArrangedSubview(button(expanded ? "Header: Expanded" : "Header: Compact", "rectangle.topthird.inset.filled") { [weak self] in self?.browser.defaults.set(!expanded, forKey: "expandedTabHeader"); self?.render() })
         case "Search engines":
@@ -125,7 +134,7 @@ extension Panel {
         }
         stack.addArrangedSubview(button("Reset tab appearance", "arrow.counterclockwise") { [weak self] in
             guard let s = self else { return }
-            for key in ["tabFont", "tabHeight", "tabSpacing", "tabShade", "tabDomains", "tabPreviews", "tabContrast", "tabLayout"] { s.browser.defaults.removeObject(forKey: key) }
+            for key in ["tabFont", "tabHeight", "tabSpacing", "tabShade", "tabDomains", "tabPreviews", "tabContrast", "tabLayout", "compactTabList", "widePinnedCards", "expandedTabHeader", "compactPinnedSection", "tabListIcons", "tabSingleLine", "tabDragHaptics"] { s.browser.defaults.removeObject(forKey: key) }
             s.render()
         })
     }
@@ -192,13 +201,16 @@ extension Panel {
         }
         let first = browser.defaults.bool(forKey: "startupFirstTab")
         stack.addArrangedSubview(button(first ? "Select first restored tab" : "Select last active tab", "square.on.square") { [weak self] in self?.browser.defaults.set(!first, forKey: "startupFirstTab"); self?.render() })
-        stack.addArrangedSubview(button("Previous session", "clock.arrow.circlepath") { [weak self] in self?.showArchivedTabs() })
+        heading("Session recovery")
+        stack.addArrangedSubview(button("Previous session (\(browser.archivedTabs.count))", "clock.arrow.circlepath") { [weak self] in self?.showArchivedTabs() })
+        heading("Scroll restoration")
+        aboutText("Restores approximate scroll offsets. Dynamic pages may change after loading.")
         let scroll = browser.defaults.bool(forKey: "restoreTabScroll")
         stack.addArrangedSubview(button(scroll ? "Duplicate scroll position: On" : "Duplicate scroll position: Off", "arrow.up.arrow.down") { [weak self] in self?.browser.defaults.set(!scroll, forKey: "restoreTabScroll"); self?.render() })
         let sessionScroll = browser.defaults.bool(forKey: "restoreSessionScroll")
         stack.addArrangedSubview(button(sessionScroll ? "Restore session scroll: On" : "Restore session scroll: Off", "arrow.up.arrow.down") { [weak self] in self?.browser.defaults.set(!sessionScroll, forKey: "restoreSessionScroll"); self?.render() })
-        stack.addArrangedSubview(button("Reset startup and link settings", "arrow.counterclockwise") { [weak self] in
-            guard let s = self else { return }; for key in ["startupMode", "startupFirstTab", "popupBehavior", "ordinaryLinkBehavior", "externalLinkBehavior", "bookmarkLinkBehavior", "historyLinkBehavior", "restoreTabScroll", "restoreSessionScroll", "holdLinkBehavior"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
+        stack.addArrangedSubview(button("Reset startup preferences", "arrow.counterclockwise") { [weak self] in
+            guard let s = self else { return }; for key in ["startupMode", "startupFirstTab", "restoreTabScroll", "restoreSessionScroll"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
         })
     }
 }
