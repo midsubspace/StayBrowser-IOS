@@ -59,7 +59,21 @@ final class TabReorderRow: UIView, UIDragInteractionDelegate, UIDropInteractionD
         let item = UIDragItem(itemProvider: NSItemProvider(object: "Tab" as NSString)); item.localObject = id; return [item]
     }
     func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool { session.localDragSession != nil && session.items.first?.localObject is UUID }
-    func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal { UIDropProposal(operation: .move) }
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
+        var ancestor = superview
+        while let v = ancestor {
+            if let scroll = v as? UIScrollView {
+                let y = session.location(in: scroll).y - scroll.contentOffset.y
+                let delta: CGFloat = y < 65 ? -12 : y > scroll.bounds.height - 65 ? 12 : 0
+                let low = -scroll.adjustedContentInset.top
+                let high = max(low, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
+                if delta != 0 { scroll.contentOffset.y = min(high, max(low, scroll.contentOffset.y + delta)) }
+                break
+            }
+            ancestor = v.superview
+        }
+        return UIDropProposal(operation: .move)
+    }
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
         guard let source = session.items.first?.localObject as? UUID else { return }
         DispatchQueue.main.async { [weak self] in guard let s = self else { return }; s.onMove?(source, s.id) }
