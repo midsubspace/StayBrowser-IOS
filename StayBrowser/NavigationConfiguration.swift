@@ -1,7 +1,7 @@
 import Foundation
 
 enum NavigationAction: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, volume, quick, none
+    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, volume, quick, privateTab, none
     var title: String {
         switch self {
         case .back: return "Back"
@@ -24,12 +24,13 @@ enum NavigationAction: String, Codable, CaseIterable {
         case .search: return "Search / address"
         case .volume: return "Media volume"
         case .quick: return "Quick controls"
+        case .privateTab: return "New private tab"
         case .none: return "Disabled"
         }
     }
 }
 enum NavigationButton: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL, volume, quick
+    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL, volume, quick, privateTab
     var action: NavigationAction { NavigationAction(rawValue: rawValue) ?? .none }
     var symbol: String {
         switch self {
@@ -52,6 +53,7 @@ enum NavigationButton: String, Codable, CaseIterable {
         case .copyURL: return "doc.on.doc"
         case .volume: return "speaker.wave.2"
         case .quick: return "switch.2"
+        case .privateTab: return "eye.slash"
         }
     }
 }
