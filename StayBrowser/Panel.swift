@@ -8,6 +8,14 @@ final class Panel: UIViewController {
     var settingsOnly = false
     var settingsCategory: String? = nil
     var brightnessOnly = false
+    var quickOnly = false
+    var quickEditing = false
+    var quickTimer: Timer?
+    deinit { quickTimer?.invalidate() }
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        quickTimer?.invalidate(); quickTimer = nil
+    }
     var folder = ""
     var query = ""
     var favoritesOnly = false
@@ -64,12 +72,15 @@ final class Panel: UIViewController {
         stack.addArrangedSubview(r)
     }
     func render() {
+        quickTimer?.invalidate(); quickTimer = nil
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
+        if quickOnly { renderQuick(); return }
         if brightnessOnly { renderBrightness(); return }
         if settingsOnly { renderSettings(); return }
         if !bookmarksOnly {
         heading("Stay Browser")
         stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) })
+        stack.addArrangedSubview(button("Quick controls", "switch.2") { [weak self] in self?.quickOnly = true; self?.render() })
         let field = UITextField()
         field.text = browser.current.url?.absoluteString ?? ""
         field.placeholder = "Website address"
