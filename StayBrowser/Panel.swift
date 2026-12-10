@@ -12,6 +12,10 @@ final class Panel: UIViewController {
     var quickEditing = false
     var quickTimer: Timer?
     deinit { quickTimer?.invalidate() }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if quickOnly && quickTimer == nil { render() }
+    }
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         quickTimer?.invalidate(); quickTimer = nil
@@ -26,6 +30,7 @@ final class Panel: UIViewController {
         get { browser.defaults.stringArray(forKey: "folders") ?? [] }
         set { browser.defaults.set(newValue, forKey: "folders") }
     }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { browser.orientationMask }
     override var prefersStatusBarHidden: Bool { !browser.showStatus }
     init(browser: Browser) { self.browser = browser; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError() }
