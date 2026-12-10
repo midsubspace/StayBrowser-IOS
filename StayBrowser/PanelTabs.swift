@@ -93,7 +93,7 @@ extension Panel {
             if let filter = tabGroupFilter { return r.groupID == filter }
             return !ungroupedTabsOnly || !groups.contains { $0.id == r.groupID }
         }
-        if !mode && !groups.isEmpty && tabQuery.isEmpty {
+        if !mode && !groups.isEmpty && tabQuery.isEmpty && tabReordering {
             heading("Drop onto a group")
             for group in groups {
                 let target = TabReorderRow(id: group.id, title: group.name)
@@ -111,7 +111,7 @@ extension Panel {
             let indices = visible.filter { browser.tabRecords[$0].pinned == pinned }
             if indices.isEmpty { continue }
             heading(pinned ? "Pinned tabs" : "Other tabs")
-            let columns = tabLayout == 0 ? 2 : 1
+            let columns = tabLayout == 0 && !(pinned && browser.defaults.bool(forKey: "widePinnedCards")) ? 2 : 1
             for offset in stride(from: 0, to: indices.count, by: columns) {
                 let r = UIStackView(); r.spacing = CGFloat(tabNumber("tabSpacing", 8, 4, 20)); r.distribution = .fillEqually
                 for index in indices[offset..<min(offset + columns, indices.count)] { r.addArrangedSubview(tabCard(index, privateMode: mode)) }
@@ -123,14 +123,14 @@ extension Panel {
     func tabCard(_ index: Int, privateMode: Bool) -> UIView {
         let web = browser.tabs[index], record = browser.tabRecords[index], id = record.id
         let title = browser.tabName(index)
-        let card = UIStackView(); card.axis = .vertical; card.spacing = 4
+        let card = UIStackView(); card.axis = .vertical; card.spacing = tabLayout == 2 && browser.defaults.bool(forKey: "compactTabList") ? 0 : 4
         card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 4, left: 6, bottom: 8, right: 6)
         let shade = CGFloat(tabNumber("tabShade", 18, 8, 40)) / 100
         card.backgroundColor = UIColor(white: tabContrast ? 0.08 : shade, alpha: 1); card.layer.cornerRadius = 12
         card.layer.borderWidth = index == browser.selected ? 2 : (tabContrast ? 1 : 0)
         card.layer.borderColor = (index == browser.selected ? UIColor.white : UIColor.lightGray).cgColor
         let badge = UILabel(); badge.font = .boldSystemFont(ofSize: 12); badge.textColor = .white
-        badge.text = [index == browser.selected ? "Selected" : "", record.pinned ? "Pinned" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        badge.text = [index == browser.selected ? "✓" : "", record.pinned ? "📌" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
         badge.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let more = tabIcon("ellipsis", "Options for " + title) { [weak self] in self?.tabCardOptions(id) }
         more.menu = UIMenu(children: [
