@@ -25,7 +25,7 @@ extension Panel {
         guard let category = settingsCategory else {
             heading("Settings")
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
-            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
+            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Tab manager", "square.on.square"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
                 stack.addArrangedSubview(button(title, icon) { [weak self] in self?.settingsCategory = title; self?.render() })
             }
             return
@@ -33,6 +33,8 @@ extension Panel {
         heading(category)
         stack.addArrangedSubview(button("Back to settings", "chevron.left") { [weak self] in self?.settingsCategory = nil; self?.render() })
         switch category {
+        case "Tab manager":
+            renderTabAppearance()
         case "Search engines":
             renderSearchSettings()
         case "General":
@@ -73,5 +75,36 @@ extension Panel {
             }
         default: break
         }
+    }
+}
+
+extension Panel {
+    func renderTabAppearance() {
+        for (key, title, fallback, low, high) in [("tabFont", "Title size", 16, 12, 24), ("tabHeight", "Thumbnail height", 140, 80, 300), ("tabSpacing", "Card spacing", 8, 4, 20), ("tabShade", "Card background brightness", 18, 8, 40)] {
+            let label = UILabel(); label.textColor = .white
+            let value = tabNumber(key, fallback, low, high)
+            label.text = title + ": " + String(value)
+            stack.addArrangedSubview(label)
+            let slider = UISlider(); slider.minimumValue = Float(low); slider.maximumValue = Float(high); slider.value = Float(value)
+            slider.accessibilityLabel = title
+            slider.addAction(UIAction { [weak self, weak slider, weak label] _ in
+                guard let s = self, let slider = slider else { return }
+                let n = Int(slider.value.rounded()); s.browser.defaults.set(n, forKey: key); label?.text = title + ": " + String(n)
+            }, for: .valueChanged)
+            stack.addArrangedSubview(slider)
+        }
+        for (key, title, enabled) in [("tabDomains", "Website domains", tabDomains), ("tabPreviews", "Webpage previews", tabPreviews), ("tabContrast", "High contrast", tabContrast)] {
+            stack.addArrangedSubview(button(title + (enabled ? ": On" : ": Off"), enabled ? "checkmark.circle.fill" : "circle") { [weak self] in
+                self?.browser.defaults.set(!enabled, forKey: key); self?.render()
+            })
+        }
+        for (i, name) in ["Grid", "Large", "List"].enumerated() {
+            stack.addArrangedSubview(button(name, tabLayout == i ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(i, forKey: "tabLayout"); self?.render() })
+        }
+        stack.addArrangedSubview(button("Reset tab appearance", "arrow.counterclockwise") { [weak self] in
+            guard let s = self else { return }
+            for key in ["tabFont", "tabHeight", "tabSpacing", "tabShade", "tabDomains", "tabPreviews", "tabContrast", "tabLayout"] { s.browser.defaults.removeObject(forKey: key) }
+            s.render()
+        })
     }
 }
