@@ -1,0 +1,95 @@
+import UIKit
+import WebKit
+
+extension Panel {
+    var markLayout: Int { tabNumber("markLayout", 2, 0, 2) }
+    func markFlag(_ key: String) -> Bool { browser.defaults.object(forKey: key) == nil || browser.defaults.bool(forKey: key) }
+    func renderBookmarkManager() {
+        let title = UILabel(); title.text = "Bookmarks"; title.font = .boldSystemFont(ofSize: 24); title.textColor = .white
+        tabHeader.addArrangedSubview(title)
+        let modes = UISegmentedControl(items: ["All", "Folders", "Favorites", "History"])
+        modes.selectedSegmentIndex = favoritesOnly ? 2 : foldersOnly ? 1 : 0
+        styleTabSegment(modes)
+        modes.addAction(UIAction { [weak self, weak modes] _ in
+            guard let s = self else { return }; let i = modes?.selectedSegmentIndex ?? 0
+            s.foldersOnly = i == 1; s.favoritesOnly = i == 2; s.historyOnly = i == 3; s.folder = ""; s.query = ""; s.render()
+        }, for: .valueChanged)
+        tabHeader.addArrangedSubview(modes)
+        let search = UISearchBar(); search.searchBarStyle = .minimal; search.overrideUserInterfaceStyle = .dark
+        search.placeholder = "Search bookmarks"; search.text = query
+        search.searchTextField.addAction(UIAction { [weak self, weak search] _ in
+            guard let s = self else { return }; s.query = search?.text ?? ""; search?.resignFirstResponder(); s.render()
+        }, for: .editingDidEndOnExit)
+        tabHeader.addArrangedSubview(search)
+        let layouts = UISegmentedControl(items: ["Grid", "Large", "List"]); layouts.selectedSegmentIndex = markLayout; styleTabSegment(layouts)
+        layouts.addAction(UIAction { [weak self, weak layouts] _ in self?.browser.defaults.set(layouts?.selectedSegmentIndex ?? 2, forKey: "markLayout"); self?.render() }, for: .valueChanged)
+        tabHeader.addArrangedSubview(layouts)
+        if !favoritesOnly && query.isEmpty {
+            let crumb = button(folder.isEmpty ? "Root" : "Root / " + folder, "folder") {}
+            var paths = [""], current = ""
+            for part in folder.split(separator: "/") { current += (current.isEmpty ? "" : "/") + String(part); paths.append(current) }
+            crumb.menu = UIMenu(children: paths.map { p in UIAction(title: p.isEmpty ? "Root" : p) { [weak self] _ in self?.folder = p; self?.render() } })
+            crumb.showsMenuAsPrimaryAction = true
+            tabHeader.addArrangedSubview(crumb)
+        }
+        tabBarRow([button("Add", "plus") { [weak self] in self?.edit(nil, name: "", url: "") }, button("Folder", "folder.badge.plus") { [weak self] in self?.folderEdit() }], in: tabFooter)
+        tabBarRow([button(sorted ? "A–Z" : "Sort", "arrow.up.arrow.down") { [weak self] in self?.sorted.toggle(); self?.render() }, button("Done", "checkmark") { [weak self] in self?.dismiss(animated: true) }], in: tabFooter)
+        var cards: [UIView] = []
+        if !favoritesOnly && query.isEmpty {
+            for p in folders where p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder {
+                let count = browser.bookmarks.filter { let f = $0.folder ?? ""; return f == p || f.hasPrefix(p + "/") }.count
+                cards.append(markCard(title: p.components(separatedBy: "/").last ?? p, subtitle: markFlag("markCounts") ? "\(count) bookmarks" : "", icon: "folder.fill", favorite: false, open: { [weak self] in self?.folder = p; self?.foldersOnly = false; self?.render() }, options: { [weak self] in self?.folderOptions(p) }))
+            }
+        }
+        var indices = Array(browser.bookmarks.indices)
+        if sorted { indices.sort { browser.bookmarks[$0].name.localizedCaseInsensitiveCompare(browser.bookmarks[$1].name) == .orderedAscending } }
+        for i in indices {
+            let m = browser.bookmarks[i]
+            if favoritesOnly && m.favorite != true { continue }
+            if !favoritesOnly && query.isEmpty && (foldersOnly || (m.folder ?? "") != folder) { continue }
+            if !query.isEmpty && !(m.name + " " + m.url).localizedCaseInsensitiveContains(query) { continue }
+            cards.append(markCard(title: m.name, subtitle: markFlag("markDomains") ? (URL(string: m.url)?.host ?? m.url) : "", icon: m.icon ?? "bookmark", favorite: m.favorite == true, open: { [weak self] in
+                guard let s = self else { return }; s.browser.navigate(s.browser.current, m.url); s.dismiss(animated: true)
+            }, options: { [weak self] in self?.bookmarkOptions(i) }))
+        }
+        if cards.isEmpty { heading(query.isEmpty ? "No bookmarks or folders here" : "No matching bookmarks") }
+        let columns = markLayout == 0 ? 2 : 1
+        for offset in stride(from: 0, to: cards.count, by: columns) {
+            let r = UIStackView(); r.distribution = .fillEqually; r.spacing = CGFloat(tabNumber("markSpacing", 8, 4, 20))
+            for card in cards[offset..<min(offset + columns, cards.count)] { r.addArrangedSubview(card) }
+            if columns == 2 && r.arrangedSubviews.count == 1 { r.addArrangedSubview(UIView()) }
+            stack.addArrangedSubview(r)
+        }
+    }
+    func markCard(title: String, subtitle: String, icon: String, favorite: Bool, open: @escaping () -> Void, options: @escaping () -> Void) -> UIView {
+        let card = UIStackView(); card.axis = .vertical; card.spacing = 4
+        card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 6, left: 10, bottom: 8, right: 10)
+        let contrast = browser.defaults.bool(forKey: "markContrast")
+        card.backgroundColor = UIColor(white: contrast ? 0.08 : CGFloat(tabNumber("markShade", 18, 8, 40))/100, alpha: 1)
+        card.layer.cornerRadius = 12; card.layer.borderWidth = contrast ? 1 : 0; card.layer.borderColor = UIColor.white.cgColor
+        let symbol = UIImageView(image: UIImage(systemName: icon) ?? UIImage(systemName: "bookmark"))
+        symbol.tintColor = .white; symbol.contentMode = .scaleAspectFit
+        let size = CGFloat(tabNumber("markIcon", 24, 16, 40))
+        symbol.widthAnchor.constraint(equalToConstant: size).isActive = true; symbol.heightAnchor.constraint(equalToConstant: size).isActive = true
+        let badge = UILabel(); badge.text = favorite ? "★" : ""; badge.textColor = .white
+        let more = tabIcon("ellipsis", "Options for " + title, action: options)
+        card.addArrangedSubview(UIStackView(arrangedSubviews: [symbol, badge, UIView(), more]))
+        var c = UIButton.Configuration.plain(); c.title = title; c.baseForegroundColor = .white
+        c.contentInsets = .zero
+        c.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var a = incoming; a.font = .systemFont(ofSize: CGFloat(self.tabNumber("markFont", 17, 12, 26)), weight: .semibold); return a
+        }
+        let b = UIButton(configuration: c, primaryAction: UIAction { _ in open() })
+        b.contentHorizontalAlignment = .leading; b.titleLabel?.numberOfLines = 2; b.titleLabel?.lineBreakMode = .byTruncatingTail
+        b.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        b.menu = UIMenu(children: [UIAction(title: "Options", image: UIImage(systemName: "ellipsis")) { _ in options() }])
+        b.showsMenuAsPrimaryAction = false
+        card.addArrangedSubview(b)
+        if !subtitle.isEmpty {
+            let l = UILabel(); l.text = subtitle; l.textColor = contrast ? .white : UIColor(white: 0.82, alpha: 1); l.font = .systemFont(ofSize: 12); l.lineBreakMode = .byTruncatingTail
+            l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal); card.addArrangedSubview(l)
+        }
+        if markLayout == 1 { card.heightAnchor.constraint(greaterThanOrEqualToConstant: 110).isActive = true }
+        return card
+    }
+}
