@@ -105,6 +105,12 @@ extension Browser {
                 }
             })
             present(a, animated: true)
+        case .volume:
+            let panel = Panel(browser: self)
+            panel.settingsOnly = true
+            panel.settingsCategory = "Device controls"
+            panel.modalPresentationStyle = .fullScreen
+            present(panel, animated: true)
         case .none: break
         case .brightness:
             let panel = Panel(browser: self)
