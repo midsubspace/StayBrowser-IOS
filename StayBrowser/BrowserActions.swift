@@ -57,7 +57,12 @@ extension Browser {
         switch action {
         case .back: current.goBack()
         case .forward: current.goForward()
-        case .menu, .tabs: menu()
+        case .menu: menu()
+        case .tabs:
+            let panel = Panel(browser: self)
+            panel.tabsOnly = true
+            panel.modalPresentationStyle = .fullScreen
+            present(panel, animated: true)
         case .settings:
             let panel = Panel(browser: self)
             panel.settingsOnly = true
