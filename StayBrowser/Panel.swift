@@ -7,6 +7,7 @@ final class Panel: UIViewController {
     let tabHeader = UIStackView()
     let tabFooter = UIStackView()
     var tabsOnly = false
+    var liveSearchRefresh = false
     var tabQuery = ""
     var tabReordering = false
     var privateTabsOnly: Bool? = nil
@@ -59,7 +60,8 @@ final class Panel: UIViewController {
         stack.spacing = 12
         stack.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(stack)
-        NSLayoutConstraint.activate([shell.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8), shell.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor), shell.leadingAnchor.constraint(equalTo: view.leadingAnchor), shell.trailingAnchor.constraint(equalTo: view.trailingAnchor), stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor), stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20), stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20), stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20), stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)])
+        NSLayoutConstraint.activate([shell.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8), shell.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor), shell.leadingAnchor.constraint(equalTo: view.leadingAnchor), shell.trailingAnchor.constraint(equalTo: view.trailingAnchor), stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor), stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20), stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20), stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20), stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)])
+        scroll.keyboardDismissMode = .interactive
         render()
     }
     func button(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> UIButton {
@@ -94,10 +96,10 @@ final class Panel: UIViewController {
     func render() {
         quickTimer?.invalidate(); quickTimer = nil
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
-        for bar in [tabHeader, tabFooter] {
+        if !liveSearchRefresh { for bar in [tabHeader, tabFooter] {
             for child in bar.arrangedSubviews { bar.removeArrangedSubview(child); child.removeFromSuperview() }
-            bar.isHidden = !(tabsOnly || bookmarksOnly || closedOnly)
-        }
+            bar.isHidden = !(tabsOnly || bookmarksOnly || closedOnly) || (bar === tabFooter && liveSearchRefresh)
+        } }
         stack.spacing = bookmarksOnly && !historyOnly ? CGFloat(tabNumber("markSpacing", 8, 4, 20)) : 12
         if closedOnly { renderClosedTabs(); return }
         if tabsOnly { renderTabs(); return }
@@ -106,97 +108,12 @@ final class Panel: UIViewController {
         if quickOnly { renderQuick(); return }
         if brightnessOnly { renderBrightness(); return }
         if settingsOnly { renderSettings(); return }
-        if !bookmarksOnly {
-        heading(browser.currentIsPrivate ? "Stay Browser · Private" : "Stay Browser")
-        stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) })
-        stack.addArrangedSubview(button("Quick controls", "switch.2") { [weak self] in self?.quickOnly = true; self?.render() })
-        let field = UITextField()
-        field.text = browser.current.url?.absoluteString ?? ""
-        field.placeholder = "Search or enter address"
-        field.textColor = .white
-        field.backgroundColor = UIColor(white: 0.12, alpha: 1)
-        field.borderStyle = .roundedRect
-        field.keyboardType = .URL
-        field.autocapitalizationType = .none
-        field.autocorrectionType = .no
-        field.heightAnchor.constraint(equalToConstant: 50).isActive = true
-        stack.addArrangedSubview(field)
-        stack.addArrangedSubview(button("Go", "arrow.right") { [weak self, weak field] in guard let s = self else { return }; s.browser.searchOrNavigate(field?.text ?? ""); s.dismiss(animated: true) })
-        row([button("Back", "chevron.left") { [weak self] in self?.browser.current.goBack(); self?.dismiss(animated: true) }, button("Forward", "chevron.right") { [weak self] in self?.browser.current.goForward(); self?.dismiss(animated: true) }])
-        row([button("Home", "house") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, s.browser.currentIsPrivate ? s.browser.searchPreferences.homepage(true) : s.browser.home); s.dismiss(animated: true) }, button("Refresh", "arrow.clockwise") { [weak self] in self?.browser.current.reload(); self?.dismiss(animated: true) }])
-        stack.addArrangedSubview(button("Manage tabs", "square.on.square") { [weak self] in self?.tabsOnly = true; self?.render() })
-        }
-        if !bookmarksOnly {
-            stack.addArrangedSubview(button("Manage bookmarks", "bookmark") { [weak self] in self?.bookmarksOnly = true; self?.render() })
-        }
-        heading("Bookmarks")
-        if bookmarksOnly { stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) }) }
-        stack.addArrangedSubview(button("Bookmark current page", "star") { [weak self] in guard let s = self, let url = s.browser.current.url else { return }; s.edit(nil, name: "", url: url.absoluteString) })
-        stack.addArrangedSubview(button("Add bookmark", "plus") { [weak self] in self?.edit(nil, name: "", url: "") })
-        if bookmarksOnly {
-            let modes = UISegmentedControl(items: ["All", "Folders", "Favorites", "History"])
-            modes.selectedSegmentIndex = historyOnly ? 3 : favoritesOnly ? 2 : foldersOnly ? 1 : 0
-            modes.selectedSegmentTintColor = UIColor.systemBlue
-            modes.addAction(UIAction { [weak self, weak modes] _ in
-                guard let s = self else { return }
-                let i = modes?.selectedSegmentIndex ?? 0
-                s.historyOnly = i == 3; s.favoritesOnly = i == 2; s.foldersOnly = i == 1; s.folder = ""; s.render()
-            }, for: .valueChanged)
-            stack.addArrangedSubview(modes)
-            if historyOnly {
-                browser.pruneHistory()
-                for url in browser.defaults.stringArray(forKey: "history") ?? [] {
-                    stack.addArrangedSubview(button(url, "clock") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, url); s.dismiss(animated: true) })
-                }
-                if browser.historyMode != "never" {
-                    stack.addArrangedSubview(button("Clear history", "trash") { [weak self] in
-                        guard let s = self else { return }
-                        let a = UIAlertController(title: "Clear all history?", message: nil, preferredStyle: .alert)
-                        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-                        a.addAction(UIAlertAction(title: "Clear", style: .destructive) { _ in s.browser.defaults.removeObject(forKey: "history"); s.browser.defaults.removeObject(forKey: "historyDates"); s.render() })
-                        s.present(a, animated: true)
-                    })
-                }
-                return
-            }
-            row([button(favoritesOnly ? "All" : "Favorites", "star") { [weak self] in self?.favoritesOnly.toggle(); self?.render() }, button("Sort", "arrow.up.arrow.down") { [weak self] in self?.sorted.toggle(); self?.render() }])
-            let search = UITextField()
-            search.placeholder = "Search bookmarks"
-            search.text = query
-            search.borderStyle = .roundedRect
-            search.returnKeyType = .search
-            search.heightAnchor.constraint(equalToConstant: 44).isActive = true
-            search.addAction(UIAction { [weak self, weak search] _ in self?.query = search?.text ?? ""; self?.render() }, for: .editingDidEndOnExit)
-            stack.addArrangedSubview(search)
-            if !folder.isEmpty { stack.addArrangedSubview(button(folder, "chevron.left") { [weak self] in guard let s = self else { return }; s.folder = s.folder.components(separatedBy: "/").dropLast().joined(separator: "/"); s.render() }) }
-            stack.addArrangedSubview(button("New folder", "folder.badge.plus") { [weak self] in self?.folderEdit() })
-            if !favoritesOnly {
-                for p in folders where p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder {
-                    row([button(p.components(separatedBy: "/").last ?? p, "folder") { [weak self] in self?.folder = p; self?.foldersOnly = false; self?.render() }, button("Options", "ellipsis") { [weak self] in self?.folderOptions(p) }])
-                }
-            }
-        }
-        var indices = Array(browser.bookmarks.indices)
-        if sorted { indices.sort { browser.bookmarks[$0].name.localizedCaseInsensitiveCompare(browser.bookmarks[$1].name) == .orderedAscending } }
-        for i in indices {
-            let mark = browser.bookmarks[i]
-            if bookmarksOnly {
-                if foldersOnly { continue }
-                if favoritesOnly && mark.favorite != true { continue }
-                if !favoritesOnly && query.isEmpty && (mark.folder ?? "") != folder { continue }
-                if !query.isEmpty && !(mark.name + " " + mark.url).localizedCaseInsensitiveContains(query) { continue }
-            }
-            let r = UIStackView()
-            r.spacing = 8
-            r.addArrangedSubview(button(mark.name, mark.icon ?? (mark.favorite == true ? "star.fill" : "bookmark")) { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, mark.url); s.dismiss(animated: true) })
-            let more = button("", "ellipsis") { [weak self] in self?.bookmarkOptions(i) }
-            more.widthAnchor.constraint(equalToConstant: 55).isActive = true
-            r.addArrangedSubview(more)
-            stack.addArrangedSubview(r)
-        }
-        if bookmarksOnly { return }
-        stack.addArrangedSubview(button("Settings", "gearshape") { [weak self] in self?.settingsOnly = true; self?.render() })
-        stack.addArrangedSubview(button("Browsing history", "clock") { [weak self] in self?.bookmarksOnly = true; self?.historyOnly = true; self?.render() })
+        renderMainMenu()
+    }
+    func refreshSearchResults() {
+        liveSearchRefresh = true
+        defer { liveSearchRefresh = false }
+        render()
     }
     func changeHome() {
         let a = UIAlertController(title: "Homepage", message: nil, preferredStyle: .alert)
