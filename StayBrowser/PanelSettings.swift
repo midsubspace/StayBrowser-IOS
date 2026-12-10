@@ -43,17 +43,7 @@ extension Panel {
             })
         case "Navigation bar":
             stack.addArrangedSubview(button(browser.toolbarVisible ? "Browser toolbar: On" : "Browser toolbar: Off", "rectangle.bottomthird.inset.filled") { [weak self] in guard let s = self else { return }; s.browser.setToolbar(!s.browser.toolbarVisible); s.render() })
-            let actions = [("brightness", "Screen brightness"), ("settings", "Settings"), ("bookmarks", "Bookmarks"), ("history", "Browsing history"), ("save", "Bookmark current page"), ("refresh", "Refresh page"), ("home", "Homepage"), ("newtab", "New tab"), ("none", "Disabled")]
-            let selectedAction = actions.first { $0.0 == browser.menuHoldAction }?.1 ?? "Screen brightness"
-            stack.addArrangedSubview(button("Menu long press: " + selectedAction, "hand.tap") { [weak self] in
-                guard let s = self else { return }
-                let a = UIAlertController(title: "Menu long press", message: "Choose what holding the three-dot button does.", preferredStyle: .alert)
-                for (key, title) in actions {
-                    a.addAction(UIAlertAction(title: title, style: .default) { _ in if let action = NavigationAction(rawValue: key) { s.browser.setMenuHoldAction(action) }; s.render() })
-                }
-                a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-                s.present(a, animated: true)
-            })
+            renderToolbarConfiguration()
             stack.addArrangedSubview(button("Reset navigation defaults", "arrow.counterclockwise") { [weak self] in
                 guard let s = self else { return }
                 let a = UIAlertController(title: "Reset navigation?", message: "Bookmarks, history and tabs will not be deleted.", preferredStyle: .alert)
