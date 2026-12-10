@@ -20,6 +20,8 @@ extension Browser {
     }
     func updateChrome() {
         guard !tabs.isEmpty else { return }
+        chrome.accessibilityLabel = currentIsPrivate ? "Private browsing toolbar" : "Browser toolbar"
+        if currentIsPrivate { chrome.layer.borderColor = UIColor.systemPurple.cgColor; chrome.layer.borderWidth = 2 } else { chrome.layer.borderColor = UIColor.white.withAlphaComponent(0.2).cgColor; chrome.layer.borderWidth = toolbarAppearance.border ? 1 : 0 }
         if !addressField.isFirstResponder { addressField.text = current.url?.absoluteString ?? "" }
         if let scroll = chrome.arrangedSubviews.first as? UIScrollView,
            let row = scroll.subviews.first(where: { $0 is UIStackView }) as? UIStackView {
@@ -29,7 +31,7 @@ extension Browser {
         }
     }
     @objc func goAddress() {
-        navigate(current, addressField.text ?? "")
+        searchOrNavigate(addressField.text ?? "")
         addressField.resignFirstResponder()
     }
     func setupChrome() {
@@ -57,6 +59,7 @@ extension Browser {
         rebuildToolbar()
     }
     func rebuildToolbar() {
+        configureFloatingHold()
         let appearance = toolbarAppearance
         chromePosition?.isActive = false
         chromePosition = appearance.top ? chrome.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor) : chrome.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
