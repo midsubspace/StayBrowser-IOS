@@ -42,39 +42,51 @@ extension Browser {
         addressField.leftViewMode = .always
         addressField.heightAnchor.constraint(equalToConstant: 44).isActive = true
         addressField.addTarget(self, action: #selector(goAddress), for: .editingDidEndOnExit)
-        // URL field is in the menu.
+        rebuildToolbar()
+    }
+    func rebuildToolbar() {
+        for child in chrome.arrangedSubviews {
+            chrome.removeArrangedSubview(child)
+            child.removeFromSuperview()
+        }
+        let scroll = UIScrollView()
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.heightAnchor.constraint(equalToConstant: 48).isActive = true
         let row = UIStackView()
         row.distribution = .fillEqually
-        row.heightAnchor.constraint(equalToConstant: 48).isActive = true
-        func icon(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> UIButton {
+        row.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            row.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            row.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
+            row.widthAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor)
+        ])
+        for binding in navigationConfiguration.buttons {
             let b = UIButton(type: .system)
             b.tintColor = .white
-            b.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 21)), for: .normal)
-            b.accessibilityLabel = label
-            b.addAction(UIAction { _ in action() }, for: .touchUpInside)
-            return b
+            b.setImage(UIImage(systemName: binding.button.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 21)), for: .normal)
+            b.accessibilityLabel = binding.tap.title
+            b.accessibilityHint = binding.hold == .none ? nil : "Hold: " + binding.hold.title
+            b.tag = NavigationButton.allCases.firstIndex(of: binding.button) ?? 0
+            b.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            b.addAction(UIAction { [weak self] _ in self?.performButton(binding.button) }, for: .touchUpInside)
+            if binding.hold != .none {
+                let hold = UILongPressGestureRecognizer(target: self, action: #selector(toolbarHold(_:)))
+                hold.minimumPressDuration = 0.5
+                hold.cancelsTouchesInView = true
+                b.addGestureRecognizer(hold)
+            }
+            row.addArrangedSubview(b)
         }
-        row.addArrangedSubview(icon("chevron.left", "Back") { [weak self] in self?.performButton(.back) })
-        row.addArrangedSubview(icon("chevron.right", "Forward") { [weak self] in self?.performButton(.forward) })
-        let bookmarkButton = icon("bookmark", "Bookmarks") { [weak self] in self?.performButton(.bookmarks) }
-        bookmarkButton.accessibilityHint = "Hold to bookmark the current page"
-        let hold = UILongPressGestureRecognizer(target: self, action: #selector(bookmarkCurrentPage(_:)))
-        hold.minimumPressDuration = 0.5
-        hold.cancelsTouchesInView = true
-        bookmarkButton.addGestureRecognizer(hold)
-        row.addArrangedSubview(bookmarkButton)
-        tabButton.tintColor = .white
-        tabButton.setImage(UIImage(systemName: "square.on.square"), for: .normal)
-        tabButton.accessibilityLabel = "Tabs"
-        tabButton.addAction(UIAction { [weak self] _ in self?.performButton(.tabs) }, for: .touchUpInside)
-        row.addArrangedSubview(tabButton)
-        let menuButton = icon("ellipsis", "Menu") { [weak self] in self?.performButton(.menu) }
-        menuButton.accessibilityHint = "Hold for configurable quick action"
-        let menuHold = UILongPressGestureRecognizer(target: self, action: #selector(menuLongPress(_:)))
-        menuHold.minimumPressDuration = 0.5
-        menuHold.cancelsTouchesInView = true
-        menuButton.addGestureRecognizer(menuHold)
-        row.addArrangedSubview(menuButton)
-        chrome.addArrangedSubview(row)
+        chrome.addArrangedSubview(scroll)
+        updateChrome()
+    }
+    @objc func toolbarHold(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began, let index = gesture.view?.tag,
+              NavigationButton.allCases.indices.contains(index) else { return }
+        performButton(NavigationButton.allCases[index], hold: true)
     }
 }
