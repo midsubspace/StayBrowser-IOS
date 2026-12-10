@@ -22,6 +22,18 @@ extension Browser {
         default: navigate(source, url.absoluteString)
         }
     }
+    func webView(_ webView: WKWebView, contextMenuConfigurationForElement elementInfo: WKContextMenuElementInfo, completionHandler: @escaping (UIContextMenuConfiguration?) -> Void) {
+        guard let url = elementInfo.linkURL, BrowserStorage.validURL(url.absoluteString) else { completionHandler(nil); return }
+        let behavior = defaults.string(forKey: "holdLinkBehavior") ?? "system"
+        completionHandler(UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self, weak webView] suggested in
+            if behavior == "system" { return UIMenu(children: suggested) }
+            let choices = behavior == "ask" ? ["current", "foreground", "background", "private"] : [behavior]
+            let names = ["current": "Open here", "foreground": "Open in new tab", "background": "Open in background", "private": "Open in private tab"]
+            return UIMenu(children: choices.map { value in UIAction(title: names[value] ?? "Open link") { _ in
+                guard let s = self, let w = webView else { return }; s.routeLink(url, source: w, behavior: value)
+            } } + [UIAction(title: "Copy link") { _ in UIPasteboard.general.url = url }])
+        })
+    }
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard navigationAction.navigationType == .linkActivated, navigationAction.targetFrame?.isMainFrame == true,
               let url = navigationAction.request.url, BrowserStorage.validURL(url.absoluteString),
