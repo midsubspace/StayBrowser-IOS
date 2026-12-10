@@ -46,6 +46,18 @@ extension Panel {
             guard let s = self else { return }; s.browser.defaults.set(layout?.selectedSegmentIndex ?? 0, forKey: "tabLayout"); s.render()
         }, for: .valueChanged)
         styleTabSegment(layout); tabHeader.addArrangedSubview(layout)
+        let search = UISearchBar(); search.searchBarStyle = .minimal; search.overrideUserInterfaceStyle = .dark; search.placeholder = "Search tabs"; search.text = tabQuery
+        search.searchTextField.addAction(UIAction { [weak self, weak search] _ in self?.tabQuery = search?.text ?? ""; search?.resignFirstResponder(); self?.render() }, for: .editingDidEndOnExit)
+        tabHeader.addArrangedSubview(search)
+        let manage = button("Manage tabs", "ellipsis") {}
+        manage.menu = UIMenu(children: [
+            UIAction(title: tabReordering ? "Finish reordering" : "Reorder tabs", image: UIImage(systemName: "arrow.up.arrow.down")) { [weak self] _ in self?.tabReordering.toggle(); self?.render() },
+            UIAction(title: "Close all unpinned", attributes: .destructive) { [weak self] _ in self?.confirmBulkClose(mode, except: nil) },
+            UIAction(title: "Close other unpinned", attributes: .destructive) { [weak self] _ in
+                guard let s = self, s.browser.currentIsPrivate == mode else { return }; s.confirmBulkClose(mode, except: s.browser.tabRecords[s.browser.selected].id)
+            }
+        ]); manage.showsMenuAsPrimaryAction = true
+        tabHeader.addArrangedSubview(manage)
         if !mode {
             tabHeader.addArrangedSubview(button("Recently closed", "clock.arrow.circlepath") { [weak self] in self?.closedOnly = true; self?.render() })
             let group = groups.first { $0.id == tabGroupFilter }
@@ -69,11 +81,13 @@ extension Panel {
         let visible = browser.tabRecords.indices.filter { i in
             let r = browser.tabRecords[i]
             guard browser.privateTabIDs.contains(r.id) == mode else { return false }
+            if !tabQuery.isEmpty && !(browser.tabName(i) + " " + browser.savedURLs[i]).localizedCaseInsensitiveContains(tabQuery) { return false }
             if mode { return true }
             if let filter = tabGroupFilter { return r.groupID == filter }
             return !ungroupedTabsOnly || !groups.contains { $0.id == r.groupID }
         }
         if visible.isEmpty { heading("No tabs"); return }
+        if tabReordering { renderTabReorder(visible); return }
         for pinned in [true, false] {
             let indices = visible.filter { browser.tabRecords[$0].pinned == pinned }
             if indices.isEmpty { continue }
@@ -89,7 +103,7 @@ extension Panel {
     }
     func tabCard(_ index: Int, privateMode: Bool) -> UIView {
         let web = browser.tabs[index], record = browser.tabRecords[index], id = record.id
-        let title = web.title ?? web.url?.host ?? "New tab"
+        let title = browser.tabName(index)
         let card = UIStackView(); card.axis = .vertical; card.spacing = 4
         card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 4, left: 6, bottom: 8, right: 6)
         let shade = CGFloat(tabNumber("tabShade", 18, 8, 40)) / 100
@@ -154,7 +168,13 @@ extension Panel {
     }
     func tabCardOptions(_ id: UUID) {
         guard let i = browser.tabRecords.firstIndex(where: { $0.id == id }) else { return }
-        let a = UIAlertController(title: browser.tabs[i].title ?? "Tab options", message: nil, preferredStyle: .alert)
+        let a = UIAlertController(title: browser.tabName(i), message: nil, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Rename tab", style: .default) { [weak self] _ in self?.renameTab(id) })
+        a.addAction(UIAlertAction(title: "Duplicate tab", style: .default) { [weak self] _ in self?.browser.duplicateTab(id, background: false); self?.render() })
+        a.addAction(UIAlertAction(title: "Duplicate in background", style: .default) { [weak self] _ in self?.browser.duplicateTab(id, background: true); self?.render() })
+        a.addAction(UIAlertAction(title: "Close other unpinned tabs", style: .destructive) { [weak self] _ in
+            guard let s = self else { return }; s.confirmBulkClose(s.browser.privateTabIDs.contains(id), except: id)
+        })
         a.addAction(UIAlertAction(title: browser.tabRecords[i].pinned ? "Unpin" : "Pin", style: .default) { [weak self] _ in
             guard let s = self, let j = s.browser.tabRecords.firstIndex(where: { $0.id == id }) else { return }
             s.browser.tabRecords[j].pinned.toggle(); s.browser.persistSession(); s.render()
