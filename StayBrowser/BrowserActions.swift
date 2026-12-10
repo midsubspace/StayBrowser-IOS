@@ -4,7 +4,7 @@ import WebKit
 extension Browser {
     @objc func bookmarkCurrentPage(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
-        showBookmarkCurrentPage()
+        performButton(.bookmarks, hold: true)
     }
     func showBookmarkCurrentPage() {
         guard presentedViewController == nil, !tabs.isEmpty, let url = current.url else { return }
@@ -30,32 +30,51 @@ extension Browser {
         }
         present(a, animated: true)
     }
-    var menuHoldAction: String { defaults.string(forKey: "menuHoldAction") ?? "brightness" }
+    var navigationConfiguration: NavigationConfiguration { NavigationConfiguration.load(defaults) }
+    var menuHoldAction: String { navigationConfiguration.binding(.menu).hold.rawValue }
+    func setMenuHoldAction(_ action: NavigationAction) {
+        var config = navigationConfiguration
+        if let index = config.buttons.firstIndex(where: { $0.button == .menu }) {
+            config.buttons[index].hold = action
+            config.save(defaults)
+        }
+    }
+    func resetNavigationConfiguration() {
+        NavigationConfiguration.standard().save(defaults)
+    }
+    func performButton(_ button: NavigationButton, hold: Bool = false) {
+        let binding = navigationConfiguration.binding(button)
+        performAction((hold ? binding.hold : binding.tap).rawValue)
+    }
     @objc func menuLongPress(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, presentedViewController == nil else { return }
-        performAction(menuHoldAction)
+        performButton(.menu, hold: true)
     }
     func performAction(_ action: String) {
         guard !tabs.isEmpty, presentedViewController == nil else { return }
+        guard let action = NavigationAction(rawValue: action) else { return }
         switch action {
-        case "settings":
+        case .back: current.goBack()
+        case .forward: current.goForward()
+        case .menu, .tabs: menu()
+        case .settings:
             let panel = Panel(browser: self)
             panel.settingsOnly = true
             panel.modalPresentationStyle = .fullScreen
             present(panel, animated: true)
-        case "bookmarks": showBookmarks()
-        case "history":
+        case .bookmarks: showBookmarks()
+        case .history:
             let panel = Panel(browser: self)
             panel.bookmarksOnly = true
             panel.historyOnly = true
             panel.modalPresentationStyle = .fullScreen
             present(panel, animated: true)
-        case "save": showBookmarkCurrentPage()
-        case "refresh": current.reload()
-        case "home": navigate(current, home)
-        case "newtab": addTab(home)
-        case "none": break
-        default:
+        case .save: showBookmarkCurrentPage()
+        case .refresh: current.reload()
+        case .home: navigate(current, home)
+        case .newtab: addTab(home)
+        case .none: break
+        case .brightness:
             let panel = Panel(browser: self)
             panel.brightnessOnly = true
             panel.modalPresentationStyle = .overFullScreen
