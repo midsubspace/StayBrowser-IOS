@@ -39,6 +39,8 @@ extension Panel {
             renderStartupLinks()
         case "Tab manager":
             renderTabAppearance()
+            let expanded = browser.defaults.bool(forKey: "expandedTabHeader")
+            stack.addArrangedSubview(button(expanded ? "Header: Expanded" : "Header: Compact", "rectangle.topthird.inset.filled") { [weak self] in self?.browser.defaults.set(!expanded, forKey: "expandedTabHeader"); self?.render() })
         case "Search engines":
             renderSearchSettings()
         case "General":
@@ -168,19 +170,29 @@ extension Panel {
             stack.addArrangedSubview(button(title, current == value ? "checkmark.circle.fill" : "circle") { [weak self] in
                 guard let s = self else { return }
                 if value == "restore" { s.browser.defaults.set(value, forKey: "startupMode"); s.render(); return }
-                let a = UIAlertController(title: title + "?", message: "On the next cold launch, tabs excluded by this setting will be removed from the saved open session. Bookmarks and history are unchanged.", preferredStyle: .alert)
+                let a = UIAlertController(title: title + "?", message: "On the next cold launch, tabs excluded by this setting will be saved in Previous session. Bookmarks and history are unchanged.", preferredStyle: .alert)
                 a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
                 a.addAction(UIAlertAction(title: "Confirm", style: .default) { _ in s.browser.defaults.set(value, forKey: "startupMode"); s.render() }); s.present(a, animated: true)
             })
         }
         let first = browser.defaults.bool(forKey: "startupFirstTab")
         stack.addArrangedSubview(button(first ? "Select first restored tab" : "Select last active tab", "square.on.square") { [weak self] in self?.browser.defaults.set(!first, forKey: "startupFirstTab"); self?.render() })
+        stack.addArrangedSubview(button("Previous session", "clock.arrow.circlepath") { [weak self] in self?.showArchivedTabs() })
+        let scroll = browser.defaults.bool(forKey: "restoreTabScroll")
+        stack.addArrangedSubview(button(scroll ? "Duplicate scroll position: On" : "Duplicate scroll position: Off", "arrow.up.arrow.down") { [weak self] in self?.browser.defaults.set(!scroll, forKey: "restoreTabScroll"); self?.render() })
+        for (key, title) in [("ordinaryLinkBehavior", "Ordinary hyperlinks"), ("externalLinkBehavior", "External website links"), ("bookmarkLinkBehavior", "Bookmark links"), ("historyLinkBehavior", "History links")] {
+            heading(title)
+            for (value, name) in [("current", "Current tab"), ("foreground", "New foreground tab"), ("background", "New background tab"), ("private", "New private tab"), ("ask", "Ask every time")] {
+                let current = browser.defaults.string(forKey: key) ?? "current"
+                stack.addArrangedSubview(button(name, current == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: key); self?.render() })
+            }
+        }
         heading("Links requesting a new window")
         for (value, title) in [("foreground", "New foreground tab"), ("background", "New background tab"), ("current", "Current tab")] {
             stack.addArrangedSubview(button(title, (browser.defaults.string(forKey: "popupBehavior") ?? "foreground") == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: "popupBehavior"); self?.render() })
         }
         stack.addArrangedSubview(button("Reset startup and link settings", "arrow.counterclockwise") { [weak self] in
-            guard let s = self else { return }; for key in ["startupMode", "startupFirstTab", "popupBehavior"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
+            guard let s = self else { return }; for key in ["startupMode", "startupFirstTab", "popupBehavior", "ordinaryLinkBehavior", "externalLinkBehavior", "bookmarkLinkBehavior", "historyLinkBehavior", "restoreTabScroll"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
         })
     }
 }
