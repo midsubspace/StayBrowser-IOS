@@ -93,6 +93,18 @@ extension Panel {
             if let filter = tabGroupFilter { return r.groupID == filter }
             return !ungroupedTabsOnly || !groups.contains { $0.id == r.groupID }
         }
+        if !mode && !groups.isEmpty && tabQuery.isEmpty {
+            heading("Drop onto a group")
+            for group in groups {
+                let target = TabReorderRow(id: group.id, title: group.name)
+                target.interactions.filter { $0 is UIDragInteraction }.forEach { target.removeInteraction($0) }
+                target.onMove = { [weak self] source, _ in
+                    guard let s = self, !s.browser.privateTabIDs.contains(source), let i = s.browser.tabRecords.firstIndex(where: { $0.id == source }) else { return }
+                    s.browser.tabRecords[i].groupID = group.id; s.browser.persistSession(); s.render()
+                }
+                stack.addArrangedSubview(target)
+            }
+        }
         if visible.isEmpty { heading("No tabs"); return }
         if tabReordering { renderTabReorder(visible); return }
         for pinned in [true, false] {
@@ -121,6 +133,23 @@ extension Panel {
         badge.text = [index == browser.selected ? "Selected" : "", record.pinned ? "Pinned" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
         badge.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let more = tabIcon("ellipsis", "Options for " + title) { [weak self] in self?.tabCardOptions(id) }
+        more.menu = UIMenu(children: [
+            UIMenu(title: "Organize", children: [
+                UIAction(title: "Rename") { [weak self] _ in self?.renameTab(id) },
+                UIAction(title: record.pinned ? "Unpin" : "Pin") { [weak self] _ in
+                    guard let s = self, let i = s.browser.tabRecords.firstIndex(where: { $0.id == id }) else { return }
+                    s.browser.tabRecords[i].pinned.toggle(); s.browser.persistSession(); s.render()
+                }
+            ] + (privateMode ? [] : [UIAction(title: "Move to group") { [weak self] _ in self?.moveTabToGroup(id) }])),
+            UIMenu(title: "Duplicate", children: [
+                UIAction(title: "Foreground") { [weak self] _ in self?.browser.duplicateTab(id, background: false); self?.render() },
+                UIAction(title: "Background") { [weak self] _ in self?.browser.duplicateTab(id, background: true); self?.render() }
+            ]),
+            UIMenu(title: "Close", children: [
+                UIAction(title: "Close tab", attributes: .destructive) { [weak self] _ in self?.closeTabCard(id) },
+                UIAction(title: "Close other unpinned", attributes: .destructive) { [weak self] _ in self?.confirmBulkClose(privateMode, except: id) }
+            ])
+        ]); more.showsMenuAsPrimaryAction = true
         let close = tabIcon("xmark.circle.fill", "Close " + title) { [weak self] in self?.closeTabCard(id) }
         card.addArrangedSubview(UIStackView(arrangedSubviews: [badge, more, close]))
         if tabLayout != 2 && tabPreviews {
