@@ -25,7 +25,7 @@ extension Panel {
         guard let category = settingsCategory else {
             heading("Settings")
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
-            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Tab manager", "square.on.square"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
+            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Tab manager", "square.on.square"), ("Bookmark manager", "bookmark"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock")] {
                 stack.addArrangedSubview(button(title, icon) { [weak self] in self?.settingsCategory = title; self?.render() })
             }
             return
@@ -33,6 +33,8 @@ extension Panel {
         heading(category)
         stack.addArrangedSubview(button("Back to settings", "chevron.left") { [weak self] in self?.settingsCategory = nil; self?.render() })
         switch category {
+        case "Bookmark manager":
+            renderMarkAppearance()
         case "Tab manager":
             renderTabAppearance()
         case "Search engines":
@@ -104,6 +106,31 @@ extension Panel {
         stack.addArrangedSubview(button("Reset tab appearance", "arrow.counterclockwise") { [weak self] in
             guard let s = self else { return }
             for key in ["tabFont", "tabHeight", "tabSpacing", "tabShade", "tabDomains", "tabPreviews", "tabContrast", "tabLayout"] { s.browser.defaults.removeObject(forKey: key) }
+            s.render()
+        })
+    }
+}
+
+extension Panel {
+    func renderMarkAppearance() {
+        for (key, title, fallback, low, high) in [("markFont", "Title size", 17, 12, 26), ("markSpacing", "Card spacing", 8, 4, 20), ("markShade", "Background brightness", 18, 8, 40), ("markIcon", "Icon size", 24, 16, 40)] {
+            let l = UILabel(); l.textColor = .white
+            let value = tabNumber(key, fallback, low, high); l.text = title + ": " + String(value); stack.addArrangedSubview(l)
+            let slider = UISlider(); slider.minimumValue = Float(low); slider.maximumValue = Float(high); slider.value = Float(value); slider.accessibilityLabel = title
+            slider.addAction(UIAction { [weak self, weak slider, weak l] _ in
+                guard let s = self, let slider = slider else { return }; let n = Int(slider.value.rounded())
+                s.browser.defaults.set(n, forKey: key); l?.text = title + ": " + String(n)
+            }, for: .valueChanged); stack.addArrangedSubview(slider)
+        }
+        for (key, title, enabled) in [("markDomains", "Website domains", markFlag("markDomains")), ("markCounts", "Folder counts", markFlag("markCounts")), ("markContrast", "High contrast", browser.defaults.bool(forKey: "markContrast"))] {
+            stack.addArrangedSubview(button(title + (enabled ? ": On" : ": Off"), enabled ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(!enabled, forKey: key); self?.render() })
+        }
+        for (i, name) in ["Grid", "Large", "List"].enumerated() {
+            stack.addArrangedSubview(button(name, markLayout == i ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(i, forKey: "markLayout"); self?.render() })
+        }
+        stack.addArrangedSubview(button("Reset bookmark appearance", "arrow.counterclockwise") { [weak self] in
+            guard let s = self else { return }
+            for key in ["markFont", "markSpacing", "markShade", "markIcon", "markDomains", "markCounts", "markContrast", "markLayout"] { s.browser.defaults.removeObject(forKey: key) }
             s.render()
         })
     }
