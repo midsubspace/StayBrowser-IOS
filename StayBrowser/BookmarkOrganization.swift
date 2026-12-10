@@ -41,6 +41,10 @@ extension Panel {
         if metadata != folderMetadata { folderMetadata = metadata }
         guard markSort != "Manual" else { return folders }
         return folders.sorted { a,b in
+            if markSort == "Newest" || markSort == "Oldest" {
+                let x = folderMetadata["date:" + a].flatMap { Double($0) }, y = folderMetadata["date:" + b].flatMap { Double($0) }
+                if x != y { guard let x = x else { return false }; guard let y = y else { return true }; return markSort == "Newest" ? x > y : x < y }
+            }
             if markSort == "Count" {
                 let x = browser.bookmarks.filter { ($0.folder ?? "") == a || ($0.folder ?? "").hasPrefix(a + "/") }.count
                 let y = browser.bookmarks.filter { ($0.folder ?? "") == b || ($0.folder ?? "").hasPrefix(b + "/") }.count
@@ -62,6 +66,7 @@ extension Panel {
             UIMenu(title: "Organize", children: [
                 act("Move to folder") { s in s.present(FolderBrowser(browser: s.browser, initial: m.folder ?? "") { [weak s] path in guard let s = s, s.browser.bookmarks.indices.contains(i) else { return }; s.browser.bookmarks[i].folder = path; s.browser.save(); s.render() }, animated: true) },
                 act(m.favorite == true ? "Remove favorite" : "Add favorite") { s in s.browser.bookmarks[i].favorite = !(m.favorite ?? false); s.browser.save(); s.render() },
+                act("Show containing folder") { s in s.folder = m.folder ?? ""; s.query = ""; s.favoritesOnly = false; s.foldersOnly = false; s.render() },
                 act("Move up") { s in s.moveMarkStep(i, -1) }, act("Move down") { s in s.moveMarkStep(i, 1) }
             ]),
             UIMenu(title: "Manage", children: [
@@ -88,7 +93,7 @@ extension Panel {
             UIMenu(title: "Navigate", children: [act("Open folder") { s in s.folder = path; s.query = ""; s.render() }, act("Root") { s in s.folder = ""; s.render() }]),
             UIMenu(title: "Organize", children: [
                 act("Rename") { s in s.folderEdit(path) },
-                act("Move folder") { s in s.present(FolderBrowser(browser: s.browser, initial: "") { [weak s] target in s?.moveBookmarkItem("folder:" + path, "destination:" + target) }, animated: true) },
+                act("Move folder") { s in s.present(FolderBrowser(browser: s.browser, initial: "", excluding: path) { [weak s] target in s?.moveBookmarkItem("folder:" + path, "destination:" + target) }, animated: true) },
                 UIMenu(title: "Change icon", children: ["folder.fill","star","heart","book","film","gamecontroller","globe"].map { icon in act(icon) { s in s.folderMetadata["icon:" + path] = icon; s.render() } }),
                 act("Move up") { s in s.moveFolderStep(path,-1) }, act("Move down") { s in s.moveFolderStep(path,1) }
             ]),
