@@ -85,3 +85,12 @@ check(storage.loadSession().tabs.first?.groupID == group.id, "pin preserves grou
 grouped.pinned = false
 storage.saveSession(BrowserSessionRecord(tabs: [grouped], selectedID: grouped.id))
 check(storage.loadSession().tabs.first?.pinned == false, "unpin persists")
+
+let searchPrefs = SearchPreferences(defaults: storage.defaults)
+check(searchPrefs.engine(false) == .google, "regular default Google")
+check(searchPrefs.engine(true) == .duckduckgo, "private default DuckDuckGo")
+check(searchPrefs.url("a & b", privateMode: true)?.absoluteString.contains("a%20%26%20b") == true, "search query encoded")
+check(SearchPreferences.validTemplate("https://example.com/?q={query}"), "valid custom search")
+check(!SearchPreferences.validTemplate("http://example.com/?q={query}"), "reject insecure custom search")
+storage.defaults.set("bing", forKey: searchPrefs.key(false))
+check(searchPrefs.engine(false) == .bing && searchPrefs.engine(true) == .duckduckgo, "independent engines")
