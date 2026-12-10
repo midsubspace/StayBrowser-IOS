@@ -5,6 +5,7 @@ extension Panel {
     var markLayout: Int { tabNumber("markLayout", 2, 0, 2) }
     func markFlag(_ key: String) -> Bool { browser.defaults.object(forKey: key) == nil || browser.defaults.bool(forKey: key) }
     func renderBookmarkManager() {
+        if !liveSearchRefresh {
         let title = UILabel(); title.text = "Bookmarks"; title.font = .boldSystemFont(ofSize: 24); title.textColor = .white
         tabHeader.addArrangedSubview(title)
         let modes = UISegmentedControl(items: ["All", "Folders", "Favorites", "History"])
@@ -17,9 +18,11 @@ extension Panel {
         tabHeader.addArrangedSubview(modes)
         let search = UISearchBar(); search.searchBarStyle = .minimal; search.overrideUserInterfaceStyle = .dark
         search.placeholder = "Search bookmarks"; search.text = query
+        search.searchTextField.clearButtonMode = .always
         search.searchTextField.addAction(UIAction { [weak self, weak search] _ in
-            guard let s = self else { return }; s.query = search?.text ?? ""; search?.resignFirstResponder(); s.render()
-        }, for: .editingDidEndOnExit)
+            self?.query = search?.text ?? ""; self?.refreshSearchResults()
+        }, for: .editingChanged)
+        search.searchTextField.addAction(UIAction { [weak search] _ in search?.resignFirstResponder() }, for: .editingDidEndOnExit)
         tabHeader.addArrangedSubview(search)
         let layouts = UISegmentedControl(items: ["Grid", "Large", "List"]); layouts.selectedSegmentIndex = markLayout; styleTabSegment(layouts)
         layouts.addAction(UIAction { [weak self, weak layouts] _ in self?.browser.defaults.set(layouts?.selectedSegmentIndex ?? 2, forKey: "markLayout"); self?.render() }, for: .valueChanged)
@@ -34,6 +37,7 @@ extension Panel {
         }
         tabBarRow([button("Add", "plus") { [weak self] in self?.edit(nil, name: "", url: "") }, button("Folder", "folder.badge.plus") { [weak self] in self?.folderEdit() }], in: tabFooter)
         tabBarRow([button(sorted ? "A–Z" : "Sort", "arrow.up.arrow.down") { [weak self] in self?.sorted.toggle(); self?.render() }, button("Done", "checkmark") { [weak self] in self?.dismiss(animated: true) }], in: tabFooter)
+        }
         var cards: [UIView] = []
         if !favoritesOnly && query.isEmpty {
             for p in folders where p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder {
