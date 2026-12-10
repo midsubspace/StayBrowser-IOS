@@ -6,15 +6,22 @@ extension Browser {
         defaults.set(visible, forKey: "toolbarVisible")
         chrome.isHidden = !visible
         corner.isHidden = visible
-        for c in pageBottoms { c.isActive = false }
-        pageBottoms = tabs.map { $0.bottomAnchor.constraint(equalTo: visible ? chrome.topAnchor : view.bottomAnchor) }
-        NSLayoutConstraint.activate(pageBottoms)
+        let top = toolbarAppearance.top
+        NSLayoutConstraint.deactivate(pageTops + pageBottoms)
+        pageTops = tabs.map { $0.topAnchor.constraint(equalTo: visible && top ? chrome.bottomAnchor : view.topAnchor) }
+        pageBottoms = tabs.map { $0.bottomAnchor.constraint(equalTo: visible && !top ? chrome.topAnchor : view.bottomAnchor) }
+        NSLayoutConstraint.activate(pageTops + pageBottoms)
         updateChrome()
     }
     func updateChrome() {
         guard !tabs.isEmpty else { return }
         if !addressField.isFirstResponder { addressField.text = current.url?.absoluteString ?? "" }
-        tabButton.setTitle(" \(tabs.count)", for: .normal)
+        if let scroll = chrome.arrangedSubviews.first as? UIScrollView,
+           let row = scroll.subviews.first(where: { $0 is UIStackView }) as? UIStackView {
+            for case let b as UIButton in row.arrangedSubviews where b.tag == NavigationButton.allCases.firstIndex(of: .tabs) {
+                toolbarAppearance.style(b, binding: navigationConfiguration.binding(.tabs), count: tabs.count)
+            }
+        }
     }
     @objc func goAddress() {
         navigate(current, addressField.text ?? "")
@@ -28,7 +35,7 @@ extension Browser {
         chrome.layoutMargins = UIEdgeInsets(top: 8, left: 12, bottom: 4, right: 12)
         chrome.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(chrome)
-        NSLayoutConstraint.activate([chrome.leadingAnchor.constraint(equalTo: view.leadingAnchor), chrome.trailingAnchor.constraint(equalTo: view.trailingAnchor), chrome.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)])
+        NSLayoutConstraint.activate([chrome.leadingAnchor.constraint(equalTo: view.leadingAnchor), chrome.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
         addressField.backgroundColor = UIColor(white: 0.18, alpha: 1)
         addressField.layer.cornerRadius = 20
         addressField.textColor = .white
@@ -45,15 +52,21 @@ extension Browser {
         rebuildToolbar()
     }
     func rebuildToolbar() {
+        let appearance = toolbarAppearance
+        chromePosition?.isActive = false
+        chromePosition = appearance.top ? chrome.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor) : chrome.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+        chromePosition?.isActive = true
+        appearance.style(chrome)
         for child in chrome.arrangedSubviews {
             chrome.removeArrangedSubview(child)
             child.removeFromSuperview()
         }
         let scroll = UIScrollView()
         scroll.showsHorizontalScrollIndicator = false
-        scroll.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        scroll.heightAnchor.constraint(equalToConstant: max(23, appearance.height - 12)).isActive = true
         let row = UIStackView()
         row.distribution = .fillEqually
+        row.spacing = appearance.spacing
         row.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(row)
         NSLayoutConstraint.activate([
@@ -66,8 +79,7 @@ extension Browser {
         ])
         for binding in navigationConfiguration.buttons {
             let b = UIButton(type: .system)
-            b.tintColor = .white
-            b.setImage(UIImage(systemName: binding.button.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 21)), for: .normal)
+            appearance.style(b, binding: binding, count: tabs.count)
             b.accessibilityLabel = binding.tap.title
             b.accessibilityHint = binding.hold == .none ? nil : "Hold: " + binding.hold.title
             b.tag = NavigationButton.allCases.firstIndex(of: binding.button) ?? 0
@@ -82,7 +94,7 @@ extension Browser {
             row.addArrangedSubview(b)
         }
         chrome.addArrangedSubview(scroll)
-        updateChrome()
+        setToolbar(toolbarVisible)
     }
     @objc func toolbarHold(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, let index = gesture.view?.tag,
