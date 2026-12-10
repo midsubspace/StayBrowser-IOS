@@ -53,7 +53,20 @@ extension Browser {
         updateChrome()
         persistSession()
     }
-    func close(_ index: Int) {
+    func requestClose(_ index: Int, from presenter: UIViewController, completion: (() -> Void)? = nil) {
+        guard tabRecords.indices.contains(index) else { return }
+        let id = tabRecords[index].id
+        guard tabRecords[index].pinned else { close(index); completion?(); return }
+        let alert = UIAlertController(title: "Close pinned tab?", message: "This tab is pinned. Closing it will remove it from your open tabs.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Close tab", style: .destructive) { [weak self] _ in
+            guard let s = self, let i = s.tabRecords.firstIndex(where: { $0.id == id }) else { return }
+            s.close(i, allowPinned: true); completion?()
+        })
+        presenter.present(alert, animated: true)
+    }
+    func close(_ index: Int, allowPinned: Bool = false) {
+        guard tabRecords.indices.contains(index), allowPinned || !tabRecords[index].pinned else { return }
         observations.remove(at: index).invalidate()
         tabs.remove(at: index).removeFromSuperview()
         savedURLs.remove(at: index)
