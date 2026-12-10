@@ -34,8 +34,9 @@ final class Browser: UIViewController, WKUIDelegate {
         overrideUserInterfaceStyle = .dark
         view.backgroundColor = .black
         bookmarks = storage.loadBookmarks(Bookmark.self)
-        let tap = UITapGestureRecognizer(target: self, action: #selector(menu))
+        let tap = UITapGestureRecognizer(target: self, action: #selector(revealNavigation))
         tap.numberOfTapsRequired = 3
+        navigationConfiguration.save(defaults)
         setupChrome()
         corner.backgroundColor = .clear
         corner.translatesAutoresizingMaskIntoConstraints = false
@@ -60,6 +61,7 @@ final class Browser: UIViewController, WKUIDelegate {
         panel.modalPresentationStyle = .fullScreen
         present(panel, animated: true)
     }
+    @objc func revealNavigation() { performAction("menu") }
     @objc func menu() {
         guard presentedViewController == nil else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
