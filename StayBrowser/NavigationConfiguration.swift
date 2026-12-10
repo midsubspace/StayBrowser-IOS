@@ -1,7 +1,7 @@
 import Foundation
 
 enum NavigationAction: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, none
+    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, none
     var title: String {
         switch self {
         case .back: return "Back"
@@ -16,12 +16,40 @@ enum NavigationAction: String, Codable, CaseIterable {
         case .refresh: return "Refresh page"
         case .home: return "Homepage"
         case .newtab: return "New tab"
+        case .fullscreen: return "Full screen"
+        case .closeTab: return "Close tab"
+        case .share: return "Share"
+        case .copyURL: return "Copy URL"
+        case .favorite: return "Favorite page"
+        case .search: return "Search / address"
         case .none: return "Disabled"
         }
     }
 }
 enum NavigationButton: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu
+    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL
+    var action: NavigationAction { NavigationAction(rawValue: rawValue) ?? .none }
+    var symbol: String {
+        switch self {
+        case .back: return "chevron.left"
+        case .forward: return "chevron.right"
+        case .bookmarks: return "bookmark"
+        case .tabs: return "square.on.square"
+        case .menu: return "ellipsis"
+        case .home: return "house"
+        case .refresh: return "arrow.clockwise"
+        case .search: return "magnifyingglass"
+        case .brightness: return "sun.max"
+        case .fullscreen: return "arrow.up.left.and.arrow.down.right"
+        case .history: return "clock"
+        case .save: return "bookmark.fill"
+        case .favorite: return "star"
+        case .closeTab: return "xmark"
+        case .newtab: return "plus"
+        case .share: return "square.and.arrow.up"
+        case .copyURL: return "doc.on.doc"
+        }
+    }
 }
 struct NavigationBinding: Codable {
     var button: NavigationButton
@@ -42,12 +70,12 @@ struct NavigationConfiguration: Codable {
         ])
     }
     var valid: Bool {
-        version == 1 && buttons.count == NavigationButton.allCases.count &&
+        version == 1 && !buttons.isEmpty && buttons.count <= NavigationButton.allCases.count &&
         Set(buttons.map { $0.button }).count == buttons.count &&
         buttons.contains { $0.tap == .menu }
     }
     func binding(_ button: NavigationButton) -> NavigationBinding {
-        buttons.first { $0.button == button } ?? Self.standard().buttons.first { $0.button == button }!
+        buttons.first { $0.button == button } ?? NavigationBinding(button: button, tap: button.action, hold: .none)
     }
     static func load(_ defaults: UserDefaults) -> Self {
         if let data = defaults.data(forKey: key),
@@ -57,7 +85,7 @@ struct NavigationConfiguration: Codable {
     @discardableResult func save(_ defaults: UserDefaults) -> Bool {
         guard valid, let data = try? JSONEncoder().encode(self) else { return false }
         defaults.set(data, forKey: Self.key)
-        defaults.set(binding(.menu).hold.rawValue, forKey: "menuHoldAction")
+        if buttons.contains(where: { $0.button == .menu }) { defaults.set(binding(.menu).hold.rawValue, forKey: "menuHoldAction") }
         return true
     }
 }
