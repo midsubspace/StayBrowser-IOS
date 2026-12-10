@@ -111,7 +111,7 @@ final class Panel: UIViewController {
             let r = UIStackView()
             r.spacing = 8
             r.addArrangedSubview(button(web.title ?? web.url?.host ?? "New tab", i == browser.selected ? "checkmark.circle.fill" : "square") { [weak self] in self?.browser.select(i); self?.dismiss(animated: true) })
-            let close = button("", "xmark") { [weak self] in self?.browser.close(i); self?.render() }
+            let close = button("", "xmark") { [weak self] in guard let s = self else { return }; s.browser.requestClose(i, from: s) { [weak s] in s?.render() } }
             close.widthAnchor.constraint(equalToConstant: 55).isActive = true
             r.addArrangedSubview(close)
             stack.addArrangedSubview(r)
