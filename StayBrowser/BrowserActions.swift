@@ -80,8 +80,8 @@ extension Browser {
         case .share:
             guard let url = current.url else { return }
             let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-            sheet.popoverPresentationController?.sourceView = chrome
-            sheet.popoverPresentationController?.sourceRect = chrome.bounds
+            sheet.popoverPresentationController?.sourceView = view
+            sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
             present(sheet, animated: true)
         case .favorite:
             guard let url = current.url?.absoluteString else { return }
