@@ -41,6 +41,7 @@ extension Browser {
     }
     func resetNavigationConfiguration() {
         NavigationConfiguration.standard().save(defaults)
+        rebuildToolbar()
     }
     func performButton(_ button: NavigationButton, hold: Bool = false) {
         let binding = navigationConfiguration.binding(button)
@@ -73,6 +74,37 @@ extension Browser {
         case .refresh: current.reload()
         case .home: navigate(current, home)
         case .newtab: addTab(home)
+        case .fullscreen: setToolbar(!toolbarVisible)
+        case .closeTab: close(selected)
+        case .copyURL: UIPasteboard.general.string = current.url?.absoluteString
+        case .share:
+            guard let url = current.url else { return }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            sheet.popoverPresentationController?.sourceView = chrome
+            sheet.popoverPresentationController?.sourceRect = chrome.bounds
+            present(sheet, animated: true)
+        case .favorite:
+            guard let url = current.url?.absoluteString else { return }
+            if let index = bookmarks.firstIndex(where: { $0.url == url }) {
+                bookmarks[index].favorite = !(bookmarks[index].favorite ?? false)
+            } else {
+                bookmarks.append(Bookmark(name: current.title ?? url, url: url, favorite: true))
+            }
+            save()
+        case .search:
+            let a = UIAlertController(title: "Search or address", message: nil, preferredStyle: .alert)
+            a.addTextField { $0.placeholder = "Search or enter URL"; $0.autocapitalizationType = .none }
+            a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            a.addAction(UIAlertAction(title: "Go", style: .default) { [weak self, weak a] _ in
+                guard let s = self, let input = a?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !input.isEmpty else { return }
+                if input.contains("://") || (input.contains(".") && !input.contains(" ")) { s.navigate(s.current, input) }
+                else {
+                    var components = URLComponents(string: "https://www.google.com/search")
+                    components?.queryItems = [URLQueryItem(name: "q", value: input)]
+                    if let url = components?.url { s.navigate(s.current, url.absoluteString) }
+                }
+            })
+            present(a, animated: true)
         case .none: break
         case .brightness:
             let panel = Panel(browser: self)
