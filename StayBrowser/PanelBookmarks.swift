@@ -53,7 +53,7 @@ extension Panel {
             if !favoritesOnly && query.isEmpty && (foldersOnly || (m.folder ?? "") != folder) { continue }
             if !query.isEmpty && !(m.name + " " + m.url).localizedCaseInsensitiveContains(query) { continue }
             cards.append(markCard(title: m.name, subtitle: markFlag("markDomains") ? (URL(string: m.url)?.host ?? m.url) : "", icon: m.icon ?? "bookmark", favorite: m.favorite == true, open: { [weak self] in
-                guard let s = self else { return }; s.browser.navigate(s.browser.current, m.url); s.dismiss(animated: true)
+                self?.openManagedLink(m.url, key: "bookmarkLinkBehavior")
             }, options: { [weak self] in self?.bookmarkOptions(i) }))
         }
         if cards.isEmpty { heading(query.isEmpty ? "No bookmarks or folders here" : "No matching bookmarks") }
