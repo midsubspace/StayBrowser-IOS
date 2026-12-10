@@ -80,7 +80,7 @@ extension Browser {
         case .home: navigate(current, home)
         case .newtab: addTab(home)
         case .fullscreen: setToolbar(!toolbarVisible)
-        case .closeTab: close(selected)
+        case .closeTab: requestClose(selected, from: self)
         case .copyURL: UIPasteboard.general.string = current.url?.absoluteString
         case .share:
             guard let url = current.url else { return }
