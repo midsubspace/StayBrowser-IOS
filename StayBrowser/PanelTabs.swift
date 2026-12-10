@@ -33,6 +33,7 @@ extension Panel {
         privateTabsOnly = mode
         let groups = browser.storage.loadGroups()
         let count = browser.tabRecords.filter { browser.privateTabIDs.contains($0.id) == mode }.count
+        if !liveSearchRefresh {
         let title = UILabel(); title.text = mode ? "Private tabs · \(count)" : "Tabs · \(count)"
         title.font = .boldSystemFont(ofSize: 22); title.textColor = .white
         tabHeader.addArrangedSubview(title)
@@ -47,7 +48,11 @@ extension Panel {
         }, for: .valueChanged)
         styleTabSegment(layout); tabHeader.addArrangedSubview(layout)
         let search = UISearchBar(); search.searchBarStyle = .minimal; search.overrideUserInterfaceStyle = .dark; search.placeholder = "Search tabs"; search.text = tabQuery
-        search.searchTextField.addAction(UIAction { [weak self, weak search] _ in self?.tabQuery = search?.text ?? ""; search?.resignFirstResponder(); self?.render() }, for: .editingDidEndOnExit)
+        search.searchTextField.clearButtonMode = .always
+        search.searchTextField.addAction(UIAction { [weak self, weak search] _ in
+            self?.tabQuery = search?.text ?? ""; self?.refreshSearchResults()
+        }, for: .editingChanged)
+        search.searchTextField.addAction(UIAction { [weak search] _ in search?.resignFirstResponder() }, for: .editingDidEndOnExit)
         tabHeader.addArrangedSubview(search)
         let manage = button("Manage tabs", "ellipsis") {}
         manage.menu = UIMenu(children: [
@@ -57,9 +62,10 @@ extension Panel {
                 guard let s = self, s.browser.currentIsPrivate == mode else { return }; s.confirmBulkClose(mode, except: s.browser.tabRecords[s.browser.selected].id)
             }
         ]); manage.showsMenuAsPrimaryAction = true
-        tabHeader.addArrangedSubview(manage)
         if !mode {
-            tabHeader.addArrangedSubview(button("Recently closed", "clock.arrow.circlepath") { [weak self] in self?.closedOnly = true; self?.render() })
+            let recent = button("Closed", "clock.arrow.circlepath") { [weak self] in self?.closedOnly = true; self?.render() }
+            if browser.defaults.bool(forKey: "expandedTabHeader") { tabHeader.addArrangedSubview(manage); tabHeader.addArrangedSubview(recent) }
+            else { tabBarRow([manage, recent], in: tabHeader) }
             let group = groups.first { $0.id == tabGroupFilter }
             let filter = button(ungroupedTabsOnly ? "Ungrouped" : group?.name ?? "All groups", "folder") {}
             var actions = [UIAction(title: "All groups") { [weak self] _ in self?.tabGroupFilter = nil; self?.ungroupedTabsOnly = false; self?.render() },
@@ -71,13 +77,14 @@ extension Panel {
             }], in: tabHeader)
             if group != nil { tabHeader.addArrangedSubview(button("New group", "folder.badge.plus") { [weak self] in self?.editTabGroup(nil) }) }
         } else {
-            tabHeader.addArrangedSubview(button("Close all private tabs", "trash") { [weak self] in self?.confirmClosePrivateTabs() })
+            tabBarRow([manage, button("Close private", "trash") { [weak self] in self?.confirmClosePrivateTabs() }], in: tabHeader)
         }
         tabBarRow([button("New tab", "plus") { [weak self] in
             guard let s = self else { return }
             if mode { s.browser.newPrivateTab() } else { s.browser.addTab(s.browser.home); s.browser.tabRecords[s.browser.selected].groupID = s.tabGroupFilter; s.browser.persistSession() }
             s.dismiss(animated: true)
         }, button("Done", "checkmark") { [weak self] in self?.dismiss(animated: true) }], in: tabFooter)
+        }
         let visible = browser.tabRecords.indices.filter { i in
             let r = browser.tabRecords[i]
             guard browser.privateTabIDs.contains(r.id) == mode else { return false }
