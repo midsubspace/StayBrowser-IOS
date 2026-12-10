@@ -19,6 +19,13 @@ final class Browser: UIViewController, WKUIDelegate {
     let addressField = UITextField()
     let tabButton = UIButton(type: .system)
     let corner = UIView()
+    let floatingButton = UIButton(type: .system)
+    var pendingToolbarHide: DispatchWorkItem?
+    var scrollDirection = 0
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateFloatingNavigation()
+    }
     var chromePosition: NSLayoutConstraint?
     var pageTops: [NSLayoutConstraint] = []
     var toolbarAppearance: ToolbarAppearance { ToolbarAppearance.load(defaults) }
@@ -46,6 +53,7 @@ final class Browser: UIViewController, WKUIDelegate {
         view.addSubview(corner)
         NSLayoutConstraint.activate([corner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), corner.leadingAnchor.constraint(equalTo: view.leadingAnchor), corner.widthAnchor.constraint(equalToConstant: 48), corner.heightAnchor.constraint(equalToConstant: 48)])
         corner.addGestureRecognizer(tap)
+        setupFloatingNavigation()
         let session = storage.loadSession()
         let previous = session.tabs.firstIndex { $0.id == session.selectedID } ?? 0
         restoring = true
