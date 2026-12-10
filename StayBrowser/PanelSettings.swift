@@ -187,12 +187,18 @@ extension Panel {
                 stack.addArrangedSubview(button(name, current == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: key); self?.render() })
             }
         }
+        let sessionScroll = browser.defaults.bool(forKey: "restoreSessionScroll")
+        stack.addArrangedSubview(button(sessionScroll ? "Restore session scroll: On" : "Restore session scroll: Off", "arrow.up.arrow.down") { [weak self] in self?.browser.defaults.set(!sessionScroll, forKey: "restoreSessionScroll"); self?.render() })
         heading("Links requesting a new window")
-        for (value, title) in [("foreground", "New foreground tab"), ("background", "New background tab"), ("current", "Current tab")] {
+        for (value, title) in [("foreground", "New foreground tab"), ("background", "New background tab"), ("current", "Current tab"), ("private", "New private tab"), ("ask", "Ask every time")] {
             stack.addArrangedSubview(button(title, (browser.defaults.string(forKey: "popupBehavior") ?? "foreground") == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: "popupBehavior"); self?.render() })
         }
+        heading("Long-pressed links")
+        for (value, title) in [("system", "Standard iOS menu"), ("current", "Current tab"), ("foreground", "New foreground tab"), ("background", "New background tab"), ("private", "New private tab"), ("ask", "Ask every time")] {
+            stack.addArrangedSubview(button(title, (browser.defaults.string(forKey: "holdLinkBehavior") ?? "system") == value ? "checkmark.circle.fill" : "circle") { [weak self] in self?.browser.defaults.set(value, forKey: "holdLinkBehavior"); self?.render() })
+        }
         stack.addArrangedSubview(button("Reset startup and link settings", "arrow.counterclockwise") { [weak self] in
-            guard let s = self else { return }; for key in ["startupMode", "startupFirstTab", "popupBehavior", "ordinaryLinkBehavior", "externalLinkBehavior", "bookmarkLinkBehavior", "historyLinkBehavior", "restoreTabScroll"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
+            guard let s = self else { return }; for key in ["startupMode", "startupFirstTab", "popupBehavior", "ordinaryLinkBehavior", "externalLinkBehavior", "bookmarkLinkBehavior", "historyLinkBehavior", "restoreTabScroll", "restoreSessionScroll", "holdLinkBehavior"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
         })
     }
 }
