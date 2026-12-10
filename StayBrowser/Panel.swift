@@ -4,6 +4,8 @@ import WebKit
 final class Panel: UIViewController {
     unowned let browser: Browser
     let stack = UIStackView()
+    let tabHeader = UIStackView()
+    let tabFooter = UIStackView()
     var tabsOnly = false
     var privateTabsOnly: Bool? = nil
     var tabGroupFilter: UUID? = nil
@@ -43,12 +45,16 @@ final class Panel: UIViewController {
         view.backgroundColor = brightnessOnly ? UIColor.black.withAlphaComponent(0.88) : .black
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(scroll)
+        let shell = UIStackView(arrangedSubviews: [tabHeader, scroll, tabFooter])
+        shell.axis = .vertical; shell.spacing = 8
+        shell.translatesAutoresizingMaskIntoConstraints = false
+        for bar in [tabHeader, tabFooter] { bar.axis = .vertical; bar.spacing = 6; bar.isHidden = true; bar.isLayoutMarginsRelativeArrangement = true; bar.layoutMargins = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12) }
+        view.addSubview(shell)
         stack.axis = .vertical
         stack.spacing = 12
         stack.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(stack)
-        NSLayoutConstraint.activate([scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16), scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor), scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor), stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor), stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20), stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20), stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20), stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)])
+        NSLayoutConstraint.activate([shell.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8), shell.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor), shell.leadingAnchor.constraint(equalTo: view.leadingAnchor), shell.trailingAnchor.constraint(equalTo: view.trailingAnchor), stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor), stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20), stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20), stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20), stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)])
         render()
     }
     func button(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> UIButton {
@@ -83,6 +89,10 @@ final class Panel: UIViewController {
     func render() {
         quickTimer?.invalidate(); quickTimer = nil
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
+        for bar in [tabHeader, tabFooter] {
+            for child in bar.arrangedSubviews { bar.removeArrangedSubview(child); child.removeFromSuperview() }
+            bar.isHidden = !tabsOnly
+        }
         if tabsOnly { renderTabs(); return }
         if quickOnly { renderQuick(); return }
         if brightnessOnly { renderBrightness(); return }
@@ -106,18 +116,6 @@ final class Panel: UIViewController {
         row([button("Back", "chevron.left") { [weak self] in self?.browser.current.goBack(); self?.dismiss(animated: true) }, button("Forward", "chevron.right") { [weak self] in self?.browser.current.goForward(); self?.dismiss(animated: true) }])
         row([button("Home", "house") { [weak self] in guard let s = self else { return }; s.browser.navigate(s.browser.current, s.browser.currentIsPrivate ? s.browser.searchPreferences.homepage(true) : s.browser.home); s.dismiss(animated: true) }, button("Refresh", "arrow.clockwise") { [weak self] in self?.browser.current.reload(); self?.dismiss(animated: true) }])
         stack.addArrangedSubview(button("Manage tabs", "square.on.square") { [weak self] in self?.tabsOnly = true; self?.render() })
-        heading("Tabs · \(browser.tabs.count)")
-        stack.addArrangedSubview(button("New tab", "plus") { [weak self] in guard let s = self else { return }; if s.browser.currentIsPrivate { s.browser.newPrivateTab() } else { s.browser.addTab(s.browser.home) }; s.render() })
-        for (i, web) in browser.tabs.enumerated() {
-            if browser.privateTabIDs.contains(browser.tabRecords[i].id) != browser.currentIsPrivate { continue }
-            let r = UIStackView()
-            r.spacing = 8
-            r.addArrangedSubview(button(web.title ?? web.url?.host ?? "New tab", i == browser.selected ? "checkmark.circle.fill" : "square") { [weak self] in self?.browser.select(i); self?.dismiss(animated: true) })
-            let close = button("", "xmark") { [weak self] in guard let s = self else { return }; s.browser.requestClose(i, from: s) { [weak s] in s?.render() } }
-            close.widthAnchor.constraint(equalToConstant: 55).isActive = true
-            r.addArrangedSubview(close)
-            stack.addArrangedSubview(r)
-        }
         }
         heading("Bookmarks")
         if bookmarksOnly { stack.addArrangedSubview(button("Done", "xmark") { [weak self] in self?.dismiss(animated: true) }) }
