@@ -1,0 +1,18 @@
+# 1. Scope and revision
+Effective and revised December 9, 2026 (project local date). Applies to the current Stay Browser development candidate. Developer: Midsubspace.
+# 2. Local browser information
+The app stores bookmarks, folder paths and metadata, favorites, icons, preferences, normal history URLs, titles and visit dates, tab records, groups, recently closed tabs and startup archives in local app storage. Optional normal-session scroll offsets are saved. These records support organization and restoration.
+# 3. Website data
+Regular tabs use WebKit's persistent website data store. Cookies, login sessions, caches and other website storage are managed by WebKit and the websites visited. Websites may request permissions or collect information under their own policies.
+# 4. Network requests
+Opening a page sends requests to its servers and potentially third-party resources. Search queries go to the chosen search provider. The default normal homepage is https://midsubspace.com/phone; visiting it sends ordinary website requests to that host. This policy does not establish the site's server logging practices. IP addresses, browser details and request data may be visible to recipients. HTTP connections may be unencrypted.
+# 5. Private browsing
+Private tabs share a nonpersistent WebKit store separate from regular tabs. The app excludes private tabs from normal saved sessions, history and recently closed records. Closing the last private tab releases the app's reference to the private store. This is not a forensic erasure guarantee. Private browsing does not provide anonymity or prevent website, network, operating system or search-provider logging. Explicitly bookmarking, copying or sharing private content can create persistent records.
+# 6. User controls and retention
+Delete bookmarks and history through their managers. History retention supports manual, never-delete and automatic modes. Closing tabs may retain regular URLs in recently closed records. Recovery copies and startup archives can retain earlier information. Current controls do not guarantee removal of every copy or all WebKit data.
+# 7. Backups and installation
+Device backups, operating system diagnostics and signing tools may retain information outside the app's direct control. Uninstalling may remove local app data but does not erase third-party records or backups. Preserve important information before updates.
+# 8. Developer collection
+The reviewed storage and navigation code does not show a dedicated developer analytics or account service. See Data collection policy for the audit scope and limitations. This is not a guarantee about third-party websites.
+# 9. Contact and changes
+Report concerns through the repository issue tracker. Do not post private URLs, credentials or personal browsing data publicly. Revised policies will be included in subsequent builds.
