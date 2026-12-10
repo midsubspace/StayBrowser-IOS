@@ -49,9 +49,16 @@ extension Panel {
                 guard let s = self else { return }
                 let a = UIAlertController(title: "Menu long press", message: "Choose what holding the three-dot button does.", preferredStyle: .alert)
                 for (key, title) in actions {
-                    a.addAction(UIAlertAction(title: title, style: .default) { _ in s.browser.defaults.set(key, forKey: "menuHoldAction"); s.render() })
+                    a.addAction(UIAlertAction(title: title, style: .default) { _ in if let action = NavigationAction(rawValue: key) { s.browser.setMenuHoldAction(action) }; s.render() })
                 }
                 a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                s.present(a, animated: true)
+            })
+            stack.addArrangedSubview(button("Reset navigation defaults", "arrow.counterclockwise") { [weak self] in
+                guard let s = self else { return }
+                let a = UIAlertController(title: "Reset navigation?", message: "Bookmarks, history and tabs will not be deleted.", preferredStyle: .alert)
+                a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+                a.addAction(UIAlertAction(title: "Reset", style: .destructive) { _ in s.browser.resetNavigationConfiguration(); s.render() })
                 s.present(a, animated: true)
             })
         case "Device controls":
