@@ -3,6 +3,27 @@ import WebKit
 
 extension Panel {
     var tabLayout: Int { min(2, max(0, browser.defaults.integer(forKey: "tabLayout"))) }
+    func tabNumber(_ key: String, _ fallback: Int, _ low: Int, _ high: Int) -> Int {
+        min(high, max(low, browser.defaults.object(forKey: key) == nil ? fallback : browser.defaults.integer(forKey: key)))
+    }
+    var tabContrast: Bool { browser.defaults.bool(forKey: "tabContrast") }
+    var tabDomains: Bool { browser.defaults.object(forKey: "tabDomains") == nil || browser.defaults.bool(forKey: "tabDomains") }
+    var tabPreviews: Bool { browser.defaults.object(forKey: "tabPreviews") == nil || browser.defaults.bool(forKey: "tabPreviews") }
+    func tabIcon(_ symbol: String, _ label: String, action: @escaping () -> Void) -> UIButton {
+        let b = UIButton(type: .system)
+        b.setImage(UIImage(systemName: symbol), for: .normal); b.tintColor = .white
+        b.accessibilityLabel = label
+        b.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        b.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        b.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return b
+    }
+    func styleTabSegment(_ control: UISegmentedControl) {
+        control.backgroundColor = UIColor(white: 0.18, alpha: 1)
+        control.selectedSegmentTintColor = .white
+        control.setTitleTextAttributes([.foregroundColor: UIColor.white, .font: UIFont.systemFont(ofSize: 15, weight: .medium)], for: .normal)
+        control.setTitleTextAttributes([.foregroundColor: UIColor.black, .font: UIFont.boldSystemFont(ofSize: 15)], for: .selected)
+    }
     func tabBarRow(_ buttons: [UIButton], in bar: UIStackView) {
         let r = UIStackView(arrangedSubviews: buttons); r.spacing = 8; r.distribution = .fillEqually
         bar.addArrangedSubview(r)
@@ -13,18 +34,18 @@ extension Panel {
         let groups = browser.storage.loadGroups()
         let count = browser.tabRecords.filter { browser.privateTabIDs.contains($0.id) == mode }.count
         let title = UILabel(); title.text = mode ? "Private tabs · \(count)" : "Tabs · \(count)"
-        title.font = .boldSystemFont(ofSize: 22); title.textColor = mode ? .systemPurple : .white
+        title.font = .boldSystemFont(ofSize: 22); title.textColor = .white
         tabHeader.addArrangedSubview(title)
         let selector = UISegmentedControl(items: ["Normal", "Private"])
         selector.selectedSegmentIndex = mode ? 1 : 0
         selector.addAction(UIAction { [weak self, weak selector] _ in self?.privateTabsOnly = selector?.selectedSegmentIndex == 1; self?.render() }, for: .valueChanged)
-        tabHeader.addArrangedSubview(selector)
+        styleTabSegment(selector); tabHeader.addArrangedSubview(selector)
         let layout = UISegmentedControl(items: ["Grid", "Large", "List"])
         layout.selectedSegmentIndex = tabLayout
         layout.addAction(UIAction { [weak self, weak layout] _ in
             guard let s = self else { return }; s.browser.defaults.set(layout?.selectedSegmentIndex ?? 0, forKey: "tabLayout"); s.render()
         }, for: .valueChanged)
-        tabHeader.addArrangedSubview(layout)
+        styleTabSegment(layout); tabHeader.addArrangedSubview(layout)
         if !mode {
             let group = groups.first { $0.id == tabGroupFilter }
             let filter = button(ungroupedTabsOnly ? "Ungrouped" : group?.name ?? "All groups", "folder") {}
@@ -58,7 +79,7 @@ extension Panel {
             heading(pinned ? "Pinned tabs" : "Other tabs")
             let columns = tabLayout == 0 ? 2 : 1
             for offset in stride(from: 0, to: indices.count, by: columns) {
-                let r = UIStackView(); r.spacing = 10; r.distribution = .fillEqually
+                let r = UIStackView(); r.spacing = CGFloat(tabNumber("tabSpacing", 8, 4, 20)); r.distribution = .fillEqually
                 for index in indices[offset..<min(offset + columns, indices.count)] { r.addArrangedSubview(tabCard(index, privateMode: mode)) }
                 if columns == 2 && r.arrangedSubviews.count == 1 { r.addArrangedSubview(UIView()) }
                 stack.addArrangedSubview(r)
@@ -68,39 +89,55 @@ extension Panel {
     func tabCard(_ index: Int, privateMode: Bool) -> UIView {
         let web = browser.tabs[index], record = browser.tabRecords[index], id = record.id
         let title = web.title ?? web.url?.host ?? "New tab"
-        let card = UIStackView(); card.axis = .vertical; card.spacing = 5
-        card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 6, left: 6, bottom: 6, right: 6)
-        card.backgroundColor = UIColor(white: 0.12, alpha: 1); card.layer.cornerRadius = 12
-        card.layer.borderWidth = index == browser.selected ? 2 : 0
-        card.layer.borderColor = (privateMode ? UIColor.systemPurple : UIColor.systemBlue).cgColor
-        let open = button(title, record.pinned ? "pin.fill" : "globe") { [weak self] in self?.openTabCard(id) }
-        open.titleLabel?.lineBreakMode = .byTruncatingTail
-        open.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let close = UIButton(type: .system); close.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal)
-        close.tintColor = .white; close.accessibilityLabel = "Close " + title
-        close.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        close.addAction(UIAction { [weak self] _ in self?.closeTabCard(id) }, for: .touchUpInside)
-        let top = UIStackView(arrangedSubviews: [open, close]); card.addArrangedSubview(top)
-        if tabLayout != 2 {
-            let preview = UIButton(type: .system)
-            preview.backgroundColor = UIColor(white: 0.18, alpha: 1); preview.layer.cornerRadius = 8; preview.clipsToBounds = true
-            preview.setImage(UIImage(systemName: "globe"), for: .normal); preview.tintColor = .lightGray
-            preview.imageView?.contentMode = .scaleAspectFill
-            preview.heightAnchor.constraint(equalToConstant: tabLayout == 0 ? 150 : 260).isActive = true
-            preview.accessibilityLabel = "Open " + title
-            preview.addAction(UIAction { [weak self] _ in self?.openTabCard(id) }, for: .touchUpInside)
+        let card = UIStackView(); card.axis = .vertical; card.spacing = 4
+        card.isLayoutMarginsRelativeArrangement = true; card.layoutMargins = UIEdgeInsets(top: 4, left: 6, bottom: 8, right: 6)
+        let shade = CGFloat(tabNumber("tabShade", 18, 8, 40)) / 100
+        card.backgroundColor = UIColor(white: tabContrast ? 0.08 : shade, alpha: 1); card.layer.cornerRadius = 12
+        card.layer.borderWidth = index == browser.selected ? 2 : (tabContrast ? 1 : 0)
+        card.layer.borderColor = (index == browser.selected ? UIColor.white : UIColor.lightGray).cgColor
+        let badge = UILabel(); badge.font = .boldSystemFont(ofSize: 12); badge.textColor = .white
+        badge.text = [index == browser.selected ? "Selected" : "", record.pinned ? "Pinned" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        badge.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let more = tabIcon("ellipsis", "Options for " + title) { [weak self] in self?.tabCardOptions(id) }
+        let close = tabIcon("xmark.circle.fill", "Close " + title) { [weak self] in self?.closeTabCard(id) }
+        card.addArrangedSubview(UIStackView(arrangedSubviews: [badge, more, close]))
+        if tabLayout != 2 && tabPreviews {
+            let preview = UIImageView(image: UIImage(systemName: "globe"))
+            preview.backgroundColor = UIColor(white: 0.25, alpha: 1); preview.layer.cornerRadius = 6; preview.clipsToBounds = true
+            preview.tintColor = .white; preview.contentMode = .scaleAspectFit
+            preview.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            preview.heightAnchor.constraint(equalToConstant: CGFloat(tabNumber("tabHeight", 140, 80, 300)) * (tabLayout == 0 ? 1 : 1.5)).isActive = true
+            preview.isUserInteractionEnabled = true; preview.accessibilityLabel = "Open " + title
+            let tap = UITapGestureRecognizer(target: self, action: #selector(tabPreviewTap(_:)))
+            preview.tag = index; preview.addGestureRecognizer(tap)
+            preview.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(tabCardHold(_:))))
             card.addArrangedSubview(preview)
             let config = WKSnapshotConfiguration(); config.snapshotWidth = NSNumber(value: tabLayout == 0 ? 320 : 640)
             web.takeSnapshot(with: config) { [weak preview] image, _ in
                 guard let preview = preview, let image = image else { return }
-                preview.setImage(image.withRenderingMode(.alwaysOriginal), for: .normal)
+                preview.image = image; preview.contentMode = .scaleAspectFill
             }
-            let hold = UILongPressGestureRecognizer(target: self, action: #selector(tabCardHold(_:)))
-            preview.tag = index; preview.addGestureRecognizer(hold)
         }
-        let options = button("Options", "ellipsis") { [weak self] in self?.tabCardOptions(id) }
-        card.addArrangedSubview(options)
+        let label = UILabel(); label.text = title; label.textColor = .white
+        label.font = .systemFont(ofSize: CGFloat(tabNumber("tabFont", 16, 12, 24)), weight: .semibold)
+        label.numberOfLines = 2; label.lineBreakMode = .byTruncatingTail
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        label.isUserInteractionEnabled = true; label.tag = index
+        label.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tabPreviewTap(_:))))
+        label.accessibilityTraits = .button
+        card.addArrangedSubview(label)
+        if tabDomains {
+            let domain = UILabel(); domain.text = web.url?.host ?? URL(string: browser.savedURLs[index])?.host ?? ""
+            domain.textColor = tabContrast ? .white : UIColor(white: 0.82, alpha: 1)
+            domain.font = .systemFont(ofSize: 12); domain.lineBreakMode = .byTruncatingTail
+            domain.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            card.addArrangedSubview(domain)
+        }
         return card
+    }
+    @objc func tabPreviewTap(_ gesture: UITapGestureRecognizer) {
+        guard let i = gesture.view?.tag, browser.tabRecords.indices.contains(i) else { return }
+        openTabCard(browser.tabRecords[i].id)
     }
     @objc func tabCardHold(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, let i = gesture.view?.tag, browser.tabRecords.indices.contains(i) else { return }
