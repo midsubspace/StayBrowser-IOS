@@ -1,0 +1,18 @@
+# 1. Scope
+Effective and revised December 9, 2026 (project local date). This describes the current development candidate, not planned features.
+# 2. Local records and purpose
+BrowserStorage.swift uses UserDefaults and JSON for bookmarks, tab groups, session records and website preference structures. BrowserSession.swift and BrowserHistory.swift store regular URLs, titles and timestamps for history and restoration. SessionArchive.swift stores excluded startup tabs. Folder metadata stores identifiers, icons and known creation dates. Navigation and device preferences support customization.
+# 3. Recovery and retention
+Structured storage can retain previous and recovery copies. Legacy session keys are also written. Deleting a current record may not erase those copies. No automatic cloud synchronization is described by the reviewed code.
+# 4. Website and search transmissions
+BrowserTabs.swift loads URLRequest through WKWebView. SearchPreferences.swift constructs search-provider URLs, including a validated custom HTTPS template. BrowserLinks.swift routes user navigation. Requests may disclose queries, IP addresses, cookies and browser information to websites and their embedded services. The default homepage is a developer-associated domain; its server practices were not audited.
+# 5. Explicit external actions
+Copy actions write to the system pasteboard. Share actions pass selected content to the system share sheet and chosen recipient. Source and issue links open external URLs when selected. These actions can transfer information outside the app.
+# 6. Developer accounts and telemetry
+No dedicated developer account, analytics SDK or telemetry endpoint was identified in the reviewed storage, navigation, search, project configuration and build workflow files. This is a scoped source review, not an exhaustive network capture or binary audit. Apple, websites, signing tools and operating system services may independently process data.
+# 7. Private mode
+Private WebKit storage is nonpersistent and excluded from normal session and history persistence. Explicit saving or sharing is not private-mode storage. See Privacy policy for limitations.
+# 8. Access and deletion
+Use bookmark and history managers and session controls. Comprehensive cookie clearing, app lock and disable-history controls are planned, not current guarantees. Device backups and third-party data require separate management.
+# 9. Audit evidence
+Reviewed Browser.swift, BrowserStorage.swift, BrowserSession.swift, BrowserHistory.swift, BrowserTabs.swift, BrowserLinks.swift, SearchPreferences.swift, SessionArchive.swift, project.yml and build-ios.yml at the build 48 baseline dcc05aa. Further source and runtime network verification remain appropriate before broader distribution.
