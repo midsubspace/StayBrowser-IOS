@@ -7,6 +7,10 @@ extension Browser {
         let address = s.contains("://") ? s : "https://" + s
         guard let url = URL(string: address), let scheme = url.scheme, ["http","https"].contains(scheme.lowercased()), url.host != nil else { return }
         if let i = tabs.firstIndex(where: { $0 === web }) {
+            if savedURLs[i] != url.absoluteString {
+                tabRecords[i].scrollX = nil; tabRecords[i].scrollY = nil
+                pendingScroll.removeValue(forKey: ObjectIdentifier(web))
+            }
             savedURLs[i] = url.absoluteString
             persistSession()
         }
