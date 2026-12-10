@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 
 final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGestureRecognizerDelegate {
-    struct Bookmark: Codable { var name: String; var url: String; var folder: String? = nil; var favorite: Bool? = nil; var icon: String? = nil }
+    struct Bookmark: Codable { var name: String; var url: String; var folder: String? = nil; var favorite: Bool? = nil; var icon: String? = nil; var id: UUID? = nil; var created: Date? = nil; var modified: Date? = nil }
     var tabs: [WKWebView] = []
     var selected = 0
     var savedURLs: [String] = []
@@ -52,6 +52,9 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
         overrideUserInterfaceStyle = .dark
         view.backgroundColor = .black
         bookmarks = storage.loadBookmarks(Bookmark.self)
+        var seen = Set<UUID>()
+        for i in bookmarks.indices { if let id = bookmarks[i].id, seen.insert(id).inserted { continue }; let id = UUID(); bookmarks[i].id = id; seen.insert(id) }
+        save()
         let tap = UITapGestureRecognizer(target: self, action: #selector(revealNavigation))
         tap.numberOfTapsRequired = 3
         navigationConfiguration.save(defaults)
