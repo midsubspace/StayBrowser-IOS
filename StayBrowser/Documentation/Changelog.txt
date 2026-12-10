@@ -1,0 +1,34 @@
+# 1.6 | Development, build 49 candidate
+Bundle version remains 1.5 (5) until stable integration. Development milestones below are not separate public releases.
+## Stages 1–4
+Dedicated tab manager, persistent groups and icons, pin protection, separate private tabs and independent search engines.
+## Stages 4.5–5
+Grid, large and list manager layouts, improved readability, redesigned bookmarks and history, recently closed regular tabs.
+## Stages 6–10
+Custom tab names, duplication, search, ordering, bulk close, startup choices, popup routing and background bookmarks. Commit 62dc75a.
+## Stages 10.1–10.4
+Live search, keyboard handling, compact main menu, startup archive, optional scroll restoration and link routing. Commits 1c44958 and ad34ad3.
+## Stage 10.5
+Unified bookmark editor, folder picker, sorting, organization menus, folder metadata, tree and layout controls, drag reordering and search scope. Builds 47–48; commit dcc05aa. User accepted build 48.
+## Stage 10.6
+Offline documentation, searchable sections and improved About information. Build 49 candidate; acceptance pending.
+## Stage 10.7 and 11
+Settings refinements and integration remain pending.
+# 1.5 | Build 5
+Version configuration committed December 9, 2026 (repository author local date), 8109d87. Stable acceptance recorded in project discussions; exact distribution date not verified.
+Configurable toolbar buttons, tap and hold actions, top/bottom placement, appearance, fullscreen scroll hiding, floating navigation, gestures, device controls and Quick Controls.
+Technical work: modular Swift files, structured session storage, recovery copies, regression tests in CI. No direct silent or Focus control; Guided Access status only.
+# 1.4 | Build 4
+Version configuration committed December 7, 2026, 9fe16ef.
+Destination picker, independent status bar setting, dedicated settings and history retention (db284b4). Follow-up commits added bookmark toolbar hold (b76354f) and blank default bookmark name (987a258).
+# 1.3 | Build 3
+Version configuration committed December 7, 2026, 7eb41ca.
+Compact five-button toolbar and dark bookmark screen (64cac65); nested folders, favorites, search, sorting and icons (27ad867); local history and category filters (d0d9bd3).
+# 1.2 | Historical version unverified
+No independently verified version configuration or release date located. Earlier toolbar work is documented in dfc33e6, December 7, 2026; exact version attribution is unknown.
+# 1.1 | Historical version unverified
+No independently verified version configuration, feature allocation or release date located.
+# 1.0 | Project foundation
+Repository initial commit e573815 and native iOS browser commit c0a2f2c, December 7, 2026. Initial version number and distribution date not independently verified.
+# Sources and date convention
+GitHub commit history, historical project.yml snapshots and RELEASE-1.5.md. Dates above are repository author local dates, not App Store or distribution dates. Commit history is available at https://github.com/midsubspace/StayBrowser-IOS/commits/main/.
