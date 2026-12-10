@@ -4,7 +4,14 @@ import WebKit
 extension Browser {
     func persistSession() {
         guard !restoring, !tabs.isEmpty, tabs.count == tabRecords.count, tabs.count == savedURLs.count, tabs.indices.contains(selected) else { return }
-        for i in tabRecords.indices { tabRecords[i].url = savedURLs[i] }
+        for i in tabRecords.indices {
+            tabRecords[i].url = savedURLs[i]
+            guard !privateTabIDs.contains(tabRecords[i].id) else { continue }
+            if defaults.bool(forKey: "restoreSessionScroll"), pendingScroll[ObjectIdentifier(tabs[i])] == nil, !tabs[i].isLoading, tabs[i].url?.absoluteString == savedURLs[i] {
+                let p = tabs[i].scrollView.contentOffset
+                tabRecords[i].scrollX = Double(p.x); tabRecords[i].scrollY = Double(p.y)
+            }
+        }
         let session = BrowserStorage.persistentSession(tabs: tabRecords, selectedID: tabRecords[selected].id, privateIDs: privateTabIDs)
         let regular = session.tabs
         let selectedID = session.selectedID
