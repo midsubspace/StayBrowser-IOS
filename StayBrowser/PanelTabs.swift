@@ -12,10 +12,15 @@ extension Panel {
         }])
         renderTabGroups()
         let groups = browser.storage.loadGroups()
-        for (index, web) in browser.tabs.enumerated() {
+        let ordered = browser.tabs.indices.filter { browser.tabRecords[$0].pinned } + browser.tabs.indices.filter { !browser.tabRecords[$0].pinned }
+        var previousPinned: Bool? = nil
+        for index in ordered {
+            let web = browser.tabs[index]
             let group = groups.first { $0.id == browser.tabRecords[index].groupID }
             if let filter = tabGroupFilter, group?.id != filter { continue }
             if ungroupedTabsOnly && group != nil { continue }
+            let pinned = browser.tabRecords[index].pinned
+            if previousPinned != pinned { heading(pinned ? "Pinned tabs" : "Other tabs"); previousPinned = pinned }
             let id = browser.tabRecords[index].id
             let title = web.title ?? web.url?.host ?? "New tab"
             let item = UIStackView()
@@ -28,7 +33,7 @@ extension Panel {
             item.addArrangedSubview(open)
             let close = button("", "xmark") { [weak self] in
                 guard let s = self, let i = s.browser.tabRecords.firstIndex(where: { $0.id == id }) else { return }
-                s.browser.close(i); s.render()
+                s.browser.requestClose(i, from: s) { [weak s] in s?.render() }
             }
             close.accessibilityLabel = "Close " + title
             close.widthAnchor.constraint(equalToConstant: 55).isActive = true
@@ -41,6 +46,10 @@ extension Panel {
             url.numberOfLines = 2
             url.lineBreakMode = .byTruncatingMiddle
             stack.addArrangedSubview(url)
+            stack.addArrangedSubview(button(pinned ? "Unpin tab" : "Pin tab", pinned ? "pin.slash" : "pin") { [weak self] in
+                guard let s = self, let i = s.browser.tabRecords.firstIndex(where: { $0.id == id }) else { return }
+                s.browser.tabRecords[i].pinned.toggle(); s.browser.persistSession(); s.render()
+            })
             stack.addArrangedSubview(button(group?.name ?? "Ungrouped", group?.icon ?? "folder") { [weak self] in self?.moveTabToGroup(id) })
         }
     }
