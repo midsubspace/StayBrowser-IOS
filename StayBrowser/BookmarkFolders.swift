@@ -15,7 +15,7 @@ extension Panel {
                 s.moveFolderMetadata(old, p)
                 s.folders = s.folders.map { $0 == old || $0.hasPrefix(old + "/") ? p + String($0.dropFirst(old.count)) : $0 }
                 for i in s.browser.bookmarks.indices { let f = s.browser.bookmarks[i].folder ?? ""; if f == old || f.hasPrefix(old + "/") { s.browser.bookmarks[i].folder = p + String(f.dropFirst(old.count)) } }
-            } else { s.folders.append(p) }
+            } else { s.folders.append(p); s.folderMetadata["id:" + p] = UUID().uuidString; s.folderMetadata["date:" + p] = String(Date().timeIntervalSince1970) }
             s.browser.save(); s.render()
         })
         present(a, animated: true)
@@ -25,6 +25,9 @@ extension Panel {
         a.addAction(UIAlertAction(title: "Rename", style: .default) { [weak self] _ in self?.folderEdit(path) })
         a.addAction(UIAlertAction(title: "Delete folder, keep bookmarks", style: .destructive) { [weak self] _ in
             guard let s = self else { return }
+            var metadata = s.folderMetadata
+            for key in metadata.keys.filter({ key in ["id:","date:","icon:"].contains { prefix in key == prefix + path || key.hasPrefix(prefix + path + "/") } }) { metadata.removeValue(forKey: key) }
+            s.folderMetadata = metadata
             s.folders.removeAll { $0 == path || $0.hasPrefix(path + "/") }
             for i in s.browser.bookmarks.indices { let f = s.browser.bookmarks[i].folder ?? ""; if f == path || f.hasPrefix(path + "/") { s.browser.bookmarks[i].folder = nil } }
             s.browser.save(); s.render()
