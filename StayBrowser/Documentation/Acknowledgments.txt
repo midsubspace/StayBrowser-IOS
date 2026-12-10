@@ -1,0 +1,11 @@
+# Apple platform
+UIKit, Foundation, WebKit, SF Symbols, Xcode and iOS SDK provide application and browsing infrastructure. Their use is subject to applicable Apple terms.
+# Build tooling
+XcodeGen generates the project; librsvg renders the app icon; macOS sips converts icon formats. GitHub Actions runs tests, builds and packages the unsigned IPA. These build tools are not claimed to be bundled runtime libraries.
+# License references
+XcodeGen: https://github.com/yonaskolb/XcodeGen (MIT license).
+librsvg: https://gitlab.gnome.org/GNOME/librsvg (LGPL family; exact installed version and notices not verified).
+GitHub Actions: https://github.com/actions/checkout and https://github.com/actions/upload-artifact (refer to respective repository licenses).
+# Project
+Developed by Midsubspace. Repository: https://github.com/midsubspace/StayBrowser-IOS.
+The project license and exact dependency versions have not been independently verified; this acknowledgment is not a complete legal license inventory.
