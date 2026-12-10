@@ -30,6 +30,9 @@ final class Panel: UIViewController {
     var query = ""
     var favoritesOnly = false
     var historyOnly = false
+    var closedOnly = false
+    var historyQuery = ""
+    var historyFilter = 0
     var foldersOnly = false
     var sorted = false
     var folders: [String] {
@@ -91,10 +94,12 @@ final class Panel: UIViewController {
         for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
         for bar in [tabHeader, tabFooter] {
             for child in bar.arrangedSubviews { bar.removeArrangedSubview(child); child.removeFromSuperview() }
-            bar.isHidden = !(tabsOnly || (bookmarksOnly && !historyOnly))
+            bar.isHidden = !(tabsOnly || bookmarksOnly || closedOnly)
         }
         stack.spacing = bookmarksOnly && !historyOnly ? CGFloat(tabNumber("markSpacing", 8, 4, 20)) : 12
+        if closedOnly { renderClosedTabs(); return }
         if tabsOnly { renderTabs(); return }
+        if bookmarksOnly && historyOnly { renderHistoryManager(); return }
         if bookmarksOnly && !historyOnly { renderBookmarkManager(); return }
         if quickOnly { renderQuick(); return }
         if brightnessOnly { renderBrightness(); return }
