@@ -1,7 +1,7 @@
 import Foundation
 
 enum NavigationAction: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation, darkMode, darkSettings, none
+    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation, darkMode, darkSettings, saveReading, restoreReading, readingManager, websiteSizing, desktopMode, none
     var title: String {
         switch self {
         case .back: return "Back"
@@ -31,12 +31,17 @@ enum NavigationAction: String, Codable, CaseIterable {
         case .cancelTranslation: return "Cancel translation"
         case .darkMode: return "Toggle website dark mode"
         case .darkSettings: return "Website dark mode settings"
+        case .saveReading: return "Save reading marker"
+        case .restoreReading: return "Restore reading position"
+        case .readingManager: return "Saved positions"
+        case .websiteSizing: return "Website sizing"
+        case .desktopMode: return "Toggle desktop mode"
         case .none: return "Disabled"
         }
     }
 }
 enum NavigationButton: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation, darkMode, darkSettings
+    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation, darkMode, darkSettings, saveReading, restoreReading, readingManager, websiteSizing, desktopMode
     var action: NavigationAction { NavigationAction(rawValue: rawValue) ?? .none }
     var symbol: String {
         switch self {
@@ -66,6 +71,11 @@ enum NavigationButton: String, Codable, CaseIterable {
         case .cancelTranslation: return "xmark.circle"
         case .darkMode: return "moon.fill"
         case .darkSettings: return "moon.circle"
+        case .saveReading: return "bookmark.fill"
+        case .restoreReading: return "arrow.uturn.backward"
+        case .readingManager: return "list.bullet"
+        case .websiteSizing: return "textformat.size"
+        case .desktopMode: return "desktopcomputer"
         }
     }
 }
