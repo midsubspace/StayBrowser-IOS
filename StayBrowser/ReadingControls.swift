@@ -116,7 +116,7 @@ extension Panel {
             browser.changeReadingPrefs(web,site:readingSiteScope,change:change)
             for w in browser.tabs{browser.applyReadingSize(w)}
             if reload{browser.captureReading(web);browser.applyDesktopPreference(web,host:web.url?.host);web.reload()}
-            render()
+            self.render()
         }
         stack.addArrangedSubview(button(priv ? "Scope: Private tab (temporary)" : readingSiteScope ? "Scope: Current website" : "Scope: Global","globe"){[weak self] in guard let self,!priv else{return};self.readingSiteScope.toggle();self.render()})
         if category=="Reading positions" {
@@ -149,6 +149,17 @@ extension Panel {
         for p in browser.readingItems(web).sorted(by:{$0.date>$1.date}) where readingQuery.isEmpty || (p.name+" "+p.url).localizedCaseInsensitiveContains(readingQuery) {
             let title=(p.manual ? "Marker: ":"Automatic: ")+p.name+" · "+String(Int(p.fraction*100))+"%"
             stack.addArrangedSubview(button(title,"bookmark"){[weak self] in guard let self else{return};let b=self.browser;self.dismiss(animated:true){b.openReading(p)}})
+            if p.manual { stack.addArrangedSubview(button("Rename "+p.name,"pencil"){[weak self] in
+                guard let self else{return}
+                let a=UIAlertController(title:"Rename marker",message:nil,preferredStyle:.alert);a.addTextField{$0.text=p.name}
+                a.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+                a.addAction(UIAlertAction(title:"Save",style:.default){[weak self,weak a] _ in
+                    guard let self,let n=a?.textFields?.first?.text,!n.isEmpty else{return}
+                    if self.browser.isPrivateReading(web){let key=ObjectIdentifier(web);if var store=self.browser.privateReadingPositions[key],let i=store.positions.firstIndex(where:{$0.id==p.id}){store.positions[i].name=n;self.browser.privateReadingPositions[key]=store}}
+                    else{var store=ReadingStore.load(self.browser.defaults);if let i=store.positions.firstIndex(where:{$0.id==p.id}){store.positions[i].name=n;store.save(self.browser.defaults)}}
+                    self.render()
+                });self.present(a,animated:true)
+            }) }
             stack.addArrangedSubview(button("Delete "+p.name,"trash"){[weak self] in guard let self else{return};if self.browser.isPrivateReading(web){self.browser.privateReadingPositions[ObjectIdentifier(web)]?.positions.removeAll{$0.id==p.id}}else{var s=ReadingStore.load(self.browser.defaults);s.positions.removeAll{$0.id==p.id};s.save(self.browser.defaults)};self.render()})
         }
     }
