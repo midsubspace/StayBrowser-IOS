@@ -86,7 +86,7 @@ extension Browser {
         """,arguments:["size":p.text],in:nil,in:.defaultClient,completionHandler:nil)
     }
     func applyDesktopPreference(_ web:WKWebView,host:String?) {
-        web.configuration.defaultWebpagePreferences.preferredContentMode=readingPrefs(web,host:host).desktop ? .desktop : .mobile
+        web.configuration.defaultWebpagePreferences.preferredContentMode=readingPrefs(web,host:host).desktop ? .desktop : .recommended
     }
     func changeReadingPrefs(_ web:WKWebView,site:Bool,change:(inout ReadingPreferences)->Void) {
         if isPrivateReading(web){var p=readingPrefs(web);change(&p);if p.valid{privateReadingPrefs[ObjectIdentifier(web)]=p};return}
@@ -112,10 +112,10 @@ extension Panel {
         let web=browser.current,priv=browser.isPrivateReading(web)
         let store=ReadingStore.load(browser.defaults)
         let p=priv ? browser.readingPrefs(web) : readingSiteScope ? store.effective(web.url?.host) : store.global
-        func update(_ change:(inout ReadingPreferences)->Void, reload:Bool=false) {
+        func update(reload:Bool=false,_ change:(inout ReadingPreferences)->Void) {
             browser.changeReadingPrefs(web,site:readingSiteScope,change:change)
             for w in browser.tabs{browser.applyReadingSize(w)}
-            if reload{browser.applyDesktopPreference(web,host:web.url?.host);web.reload()}
+            if reload{browser.captureReading(web);browser.applyDesktopPreference(web,host:web.url?.host);web.reload()}
             render()
         }
         stack.addArrangedSubview(button(priv ? "Scope: Private tab (temporary)" : readingSiteScope ? "Scope: Current website" : "Scope: Global","globe"){[weak self] in guard let self,!priv else{return};self.readingSiteScope.toggle();self.render()})
@@ -135,7 +135,7 @@ extension Panel {
             }
             stack.addArrangedSubview(button("Reset sizing","arrow.counterclockwise"){update{$0.text=100;$0.zoom=100}})
         }else{
-            stack.addArrangedSubview(button(p.desktop ? "Desktop mode: On" : "Desktop mode: Off","desktopcomputer"){update({$0.desktop.toggle()},reload:true)})
+            stack.addArrangedSubview(button(p.desktop ? "Desktop mode: On" : "Desktop mode: Off","desktopcomputer"){update(reload:true){$0.desktop.toggle()}})
             aboutText("Changing the requested website mode reloads the current page. Websites may ignore this preference.")
         }
         if !priv,readingSiteScope,let host=web.url?.host?.lowercased(){stack.addArrangedSubview(button("Use global preferences","arrow.counterclockwise"){[weak self] in guard let self else{return};var s=ReadingStore.load(self.browser.defaults);s.sites.removeValue(forKey:host);s.save(self.browser.defaults);self.browser.applyReadingSize(web);self.render()})}
