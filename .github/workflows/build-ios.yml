@@ -25,12 +25,17 @@ jobs:
           sips -s format png /tmp/icon.jpg --out StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           echo '{"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/Contents.json
           echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/AppIcon.appiconset/Contents.json
+          mkdir -p Generated
           xcodegen generate
       - name: Compile unsigned application
         run: |
           xcodebuild -project StayBrowser.xcodeproj -scheme StayBrowser -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Package IPA
         run: |
+          plist="build/Build/Products/Release-iphoneos/StayBrowser.app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.6"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "50.1"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Development"
           for doc in Changelog PlannedFeatures PrivacyPolicy DataCollectionPolicy TermsOfUse KnownIssues Acknowledgments; do
             test -s "build/Build/Products/Release-iphoneos/StayBrowser.app/Documentation/$doc.txt"
           done
