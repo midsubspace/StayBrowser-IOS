@@ -1,3 +1,5 @@
+# 1.7 | Candidate 1.7-2
+Initial Apple on-device translation, manual translate/restore, optional automatic translation on selected regular tab navigation, target language and hostname rules. Limited to 400 main-document text nodes; dynamic content and navigation shortcuts pending. Device verification pending.
 # 1.7 | Candidate 1.7-1.2
 Temporary iOS 26.0 deployment target because hosted CI run 55 could not locate an iOS 27 SDK. Translation remains pending.
 # 1.7 | Candidate 1.7-1.1
