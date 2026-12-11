@@ -73,7 +73,7 @@ extension Panel {
                 act("Edit bookmark") { s in s.edit(i, name: m.name, url: m.url) },
                 act("Duplicate") { s in var copy = m; copy.id = UUID(); copy.created = Date(); copy.modified = Date(); s.browser.bookmarks.insert(copy, at: i+1); s.browser.save(); s.render() },
                 act("Copy URL") { _ in UIPasteboard.general.string = m.url },
-                act("Share") { s in let sheet = UIActivityViewController(activityItems: [m.url], applicationActivities: nil); sheet.popoverPresentationController?.sourceView = s.view; s.present(sheet, animated: true) },
+                act("Share") { s in let sheet = UIActivityViewController(activityItems: [m.url], applicationActivities: nil); sheet.popoverPresentationController?.sourceView = s.view; sheet.popoverPresentationController?.sourceRect = CGRect(x: s.view.bounds.midX, y: s.view.bounds.midY, width: 1, height: 1); s.present(sheet, animated: true) },
                 UIAction(title: "Delete", attributes: .destructive) { [weak self] _ in self?.confirmMarkDelete(i) }
             ])
         ])
