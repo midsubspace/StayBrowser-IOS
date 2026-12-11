@@ -33,7 +33,7 @@ extension Panel {
         let privateMode = !browser.tabs.isEmpty && browser.currentIsPrivate
         let local = fontSiteScope && host != nil && !privateMode
         let value = local ? store.effective(host: host) : store.global
-        let update: (@escaping (inout WebsiteFontSettings) -> Void) -> Void = { [weak browser = self.browser] change in
+        let update: ((inout WebsiteFontSettings) -> Void) -> Void = { [weak browser = self.browser] change in
             guard let browser = browser else { return }
             var next = WebsiteFontStore.load(browser.defaults)
             var setting = local ? next.effective(host: host) : next.global
@@ -69,7 +69,7 @@ extension Panel {
             let label = UILabel(); label.textColor = .white; label.numberOfLines = 0; label.text = "\(title): \(current)"; stack.addArrangedSubview(label)
             let slider = UISlider(); slider.minimumValue = Float(low); slider.maximumValue = Float(high); slider.value = Float(current); slider.accessibilityLabel = title
             slider.addAction(UIAction { [weak slider, weak label] _ in guard let slider = slider else { return }; label?.text = "\(title): \(Int(slider.value.rounded()))" }, for: .valueChanged)
-            slider.addAction(UIAction { [weak self, weak slider] _ in guard let slider = slider else { return }; update { change(&$0, Int(slider.value.rounded())) }; self?.render() }, for: [.touchUpInside,.touchUpOutside,.touchCancel])
+            slider.addAction(UIAction { [weak self, weak slider] _ in guard let slider = slider else { return }; update { setting in change(&setting, Int(slider.value.rounded())) }; self?.render() }, for: [.touchUpInside,.touchUpOutside,.touchCancel])
             stack.addArrangedSubview(slider)
         }
         stack.addArrangedSubview(button(local ? "Use global font settings" : "Reset global font settings", "arrow.counterclockwise") { [weak self] in
