@@ -1,7 +1,7 @@
 import Foundation
 
 enum NavigationAction: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation, none
+    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation, darkMode, darkSettings, none
     var title: String {
         switch self {
         case .back: return "Back"
@@ -29,12 +29,14 @@ enum NavigationAction: String, Codable, CaseIterable {
         case .originalText: return "Original text"
         case .translateSelection: return "Translate selection"
         case .cancelTranslation: return "Cancel translation"
+        case .darkMode: return "Toggle website dark mode"
+        case .darkSettings: return "Website dark mode settings"
         case .none: return "Disabled"
         }
     }
 }
 enum NavigationButton: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation
+    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation, darkMode, darkSettings
     var action: NavigationAction { NavigationAction(rawValue: rawValue) ?? .none }
     var symbol: String {
         switch self {
@@ -62,6 +64,8 @@ enum NavigationButton: String, Codable, CaseIterable {
         case .originalText: return "arrow.counterclockwise"
         case .translateSelection: return "text.cursor"
         case .cancelTranslation: return "xmark.circle"
+        case .darkMode: return "moon.fill"
+        case .darkSettings: return "moon.circle"
         }
     }
 }
