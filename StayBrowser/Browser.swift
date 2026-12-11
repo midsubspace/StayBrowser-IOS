@@ -8,6 +8,8 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
     var translationPrefetchWeb: WKWebView?
     var translationPrefetchDelegate: TranslationPrefetchDelegate?
     var tabs: [WKWebView] = []
+    var privateAppearance: [ObjectIdentifier: WebsiteDarkSettings] = [:]
+    var lastWebsiteSystemStyle: UIUserInterfaceStyle = .unspecified
     var selected = 0
     var savedURLs: [String] = []
     var tabRecords: [BrowserTabRecord] = []
@@ -31,6 +33,8 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
     var scrollDirection = 0
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        let style = websiteSystemStyle
+        if style != lastWebsiteSystemStyle { lastWebsiteSystemStyle = style; refreshWebsiteDarkMode() }
         updateFloatingNavigation()
     }
     var chromePosition: NSLayoutConstraint?
@@ -50,6 +54,7 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
     override func viewDidLoad() {
         super.viewDidLoad()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshWebsiteAppearanceOnActivation), name: UIApplication.didBecomeActiveNotification, object: nil)
         applyDevicePreferences()
         NotificationCenter.default.addObserver(self, selector: #selector(deviceBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(deviceForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
