@@ -1,7 +1,7 @@
-# 1.6 | In development
+# 1.6 | Stable
 Completed and accepted: foundation, configurable navigation, tab management and advanced bookmark management.
 Accepted: About, documentation and settings refinements through candidate 50.1.
-In development: integration candidate 51; stable release pending acceptance.
+Integration candidate 51 accepted; CI run 52 passed. Stable version 1.6 prepared December 10, 2026.
 # 1.7 | Planned — Reading and browsing
 Automatic scrolling: adjustable hands-free scrolling.
 Scroll restoration: improve restoration across dynamic pages.
