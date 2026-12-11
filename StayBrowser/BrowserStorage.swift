@@ -82,7 +82,7 @@ struct BrowserStorage {
     static func validSession(_ record: BrowserSessionRecord) -> Bool {
         record.version == 1 &&
         Set(record.tabs.map { $0.id }).count == record.tabs.count &&
-        record.tabs.allSatisfy { validURL($0.url) } &&
+        record.tabs.allSatisfy { validURL($0.url) && ($0.scrollX?.isFinite ?? true) && ($0.scrollY?.isFinite ?? true) } &&
         (record.tabs.isEmpty ? record.selectedID == nil : record.tabs.contains { $0.id == record.selectedID })
     }
 
