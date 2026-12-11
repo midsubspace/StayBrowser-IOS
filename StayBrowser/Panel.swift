@@ -14,6 +14,8 @@ final class Panel: UIViewController {
     var tabGroupFilter: UUID? = nil
     var ungroupedTabsOnly = false
     var bookmarksOnly = false
+    var readingSiteScope = false
+    var readingQuery = ""
     var darkSiteScope = false
     var fontSiteScope = false
     var settingsQuery = ""
