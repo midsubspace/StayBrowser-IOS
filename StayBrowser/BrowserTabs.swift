@@ -64,6 +64,7 @@ extension Browser {
     }
     func select(_ index: Int) {
         cancelAutoHide()
+        if selected != index { cancelPageTranslation() }
         selected = index
         applyToolbarVisibility(toolbarVisible)
         for (i, web) in tabs.enumerated() { web.isHidden = i != index }
@@ -84,6 +85,7 @@ extension Browser {
     }
     func close(_ index: Int, allowPinned: Bool = false) {
         guard tabRecords.indices.contains(index), allowPinned || !tabRecords[index].pinned else { return }
+        if index == selected { cancelPageTranslation() }
         rememberClosedTab(index)
         titleObservations.remove(at: index).invalidate()
         observations.remove(at: index).invalidate()
