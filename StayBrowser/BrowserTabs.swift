@@ -68,6 +68,7 @@ extension Browser {
         selected = index
         applyToolbarVisibility(toolbarVisible)
         for (i, web) in tabs.enumerated() { web.isHidden = i != index }
+        applyWebsiteDarkMode(current)
         updateChrome()
         persistSession()
     }
@@ -90,6 +91,7 @@ extension Browser {
         titleObservations.remove(at: index).invalidate()
         observations.remove(at: index).invalidate()
         let removed = tabs.remove(at: index)
+        privateAppearance.removeValue(forKey: ObjectIdentifier(removed))
         removed.stopLoading()
         removed.uiDelegate = nil
         removed.navigationDelegate = nil
