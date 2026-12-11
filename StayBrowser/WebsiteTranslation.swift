@@ -49,6 +49,7 @@ struct PageTranslationWorker: View {
             .background(.regularMaterial)
             .translationTask(configuration) { session in
                 do {
+                    var sessionPrepared = false
                     while cursor < order.count {
                         try Task.checkCancellation()
                         let index = order[cursor]
@@ -63,7 +64,7 @@ struct PageTranslationWorker: View {
                             configuration = .init(source: language == "und" ? nil : Locale.Language(identifier: language), target: Locale.Language(identifier: target))
                             return
                         }
-                        try await session.prepareTranslation()
+                        if !sessionPrepared { try await session.prepareTranslation(); sessionPrepared = true }
                         // Single visible segment first; subsequent contiguous same-language segments in small batches.
                         var indices = [index]
                         let limit = cursor == 0 ? 1 : 6
@@ -124,19 +125,19 @@ extension Browser {
                         if (!p || p.closest('script,style,noscript,textarea,input,select,button,code,pre,[contenteditable],[translate=no],[hidden],[aria-hidden=true]') || !n.data.trim() || n.data.trim().length < 3 || !p.getClientRects().length) continue;
                         nodes.push(n);
                     }
-                    const originals=nodes.map(n=>n.data), segments=[], owners=[], distances=[];
+                    const originals=nodes.map(n=>n.data), segments=[], owners=[], distances=[], groups=[];
                     const viewport=window.visualViewport;
                     const top=viewport ? viewport.offsetTop : 0, bottom=top+(viewport ? viewport.height : innerHeight);
                     nodes.forEach((n,i)=>{
-                        let offset=0;
+                        let offset=0; groups[i]=[];
                         for(const part of n.data.match(/[\\s\\S]{1,4000}/gu)||[]){
                             const range=document.createRange();range.setStart(n,offset);range.setEnd(n,offset+part.length);offset+=part.length;
                             const rects=Array.from(range.getClientRects());
                             const d=Math.min(...rects.map(r=>r.bottom<top ? top-r.bottom : r.top>bottom ? r.top-bottom : 0));
-                            segments.push(part);owners.push(i);distances.push(Number.isFinite(d)?d:1e9);
+                            groups[i].push(segments.length);segments.push(part);owners.push(i);distances.push(Number.isFinite(d)?d:1e9);
                         }
                     });
-                    window.__stayTranslation = {token,nodes,originals,applied:[],segments,owners,translated:[]};
+                    window.__stayTranslation = {token,nodes,originals,applied:[],segments,owners,groups,translated:[]};
                     const order=segments.map((_,i)=>i).sort((a,b)=>distances[a]-distances[b]||a-b);
                     return {order,texts:segments, language:story ? (document.querySelector("dd.language")?.textContent.trim() || "") : ""};
                     """, arguments: ["token": token], in: nil, contentWorld: .defaultClient)
@@ -174,7 +175,7 @@ extension Browser {
                         const owner=s.owners[index], n=s.nodes[owner];
                         if(!n || !n.isConnected || (n.data!==s.originals[owner] && n.data!==s.applied[owner])) return false;
                         s.translated[index]=translated;
-                        n.data=s.segments.map((part,i)=>s.owners[i]===owner?(s.translated[i]??part):"").join("");
+                        n.data=s.groups[owner].map(i=>s.translated[i]??s.segments[i]).join("");
                         s.applied[owner]=n.data;
                         return true;
                         """, arguments: ["token":token,"index":index,"translated":translated], in:nil, contentWorld:.defaultClient)
