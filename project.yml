@@ -19,9 +19,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        StayBrowserChannel: Stable
-        StayBrowserMilestone: "1.6"
-        StayBrowserCandidate: "Final"
+        StayBrowserChannel: Development
+        StayBrowserMilestone: "1.7"
+        StayBrowserCandidate: "1.7-1"
         StayBrowserReleaseDate: "2026-12-10"
     settings:
       base:
