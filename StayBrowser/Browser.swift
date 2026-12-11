@@ -38,7 +38,7 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
     var toolbarVisible: Bool { defaults.object(forKey: "toolbarVisible") as? Bool ?? true }
     var bookmarks: [Bookmark] = []
     let defaults = UserDefaults.standard
-    var home: String { defaults.string(forKey: "home") ?? "https://midsubspace.com/phone" }
+    var home: String { let value = defaults.string(forKey: "home") ?? ""; return BrowserStorage.validURL(value) ? value : "https://midsubspace.com/phone" }
     var current: WKWebView { tabs[selected] }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { orientationMask }
     override var prefersStatusBarHidden: Bool { !showStatus }
