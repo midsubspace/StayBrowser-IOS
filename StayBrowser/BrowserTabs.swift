@@ -14,6 +14,8 @@ extension Browser {
             savedURLs[i] = url.absoluteString
             persistSession()
         }
+        captureReading(web)
+        applyDesktopPreference(web,host:url.host)
         web.load(URLRequest(url: url))
     }
     func addTab(_ url: String? = nil, record: BrowserTabRecord? = nil, isPrivate: Bool = false, background: Bool = false) {
@@ -64,7 +66,7 @@ extension Browser {
     }
     func select(_ index: Int) {
         cancelAutoHide()
-        if selected != index { cancelPageTranslation() }
+        if selected != index { if tabs.indices.contains(selected){captureReading(current)};cancelPageTranslation() }
         selected = index
         applyToolbarVisibility(toolbarVisible)
         for (i, web) in tabs.enumerated() { web.isHidden = i != index }
@@ -90,7 +92,10 @@ extension Browser {
         rememberClosedTab(index)
         titleObservations.remove(at: index).invalidate()
         observations.remove(at: index).invalidate()
+        captureReading(tabs[index])
         let removed = tabs.remove(at: index)
+        let readingKey=ObjectIdentifier(removed)
+        privateReadingPrefs.removeValue(forKey:readingKey);privateReadingPositions.removeValue(forKey:readingKey);pendingReading.removeValue(forKey:readingKey);readingExplicit.remove(readingKey);readingRestoring.remove(readingKey)
         privateAppearance.removeValue(forKey: ObjectIdentifier(removed))
         removed.stopLoading()
         removed.uiDelegate = nil
