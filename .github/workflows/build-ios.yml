@@ -14,15 +14,25 @@ jobs:
       - name: Select installed iOS 26 or 27 SDK
         run: |
           found=""
+          best=0
           for app in /Applications/Xcode*.app; do
-            if [ -d "$app/Contents/Developer" ]; then
-              sdk=$(DEVELOPER_DIR="$app/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)
-              case "$sdk" in
-                26.*|27.*) found="$app/Contents/Developer"; break ;;
-              esac
-            fi
+            [ -d "$app/Contents/Developer" ] || continue
+            sdk=$(DEVELOPER_DIR="$app/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)
+            echo "$app: iOS SDK $sdk"
+            case "$sdk" in
+              26.*|27.*)
+                score=$(echo "$sdk" | awk -F. '{print $1*1000000+$2*1000+$3}')
+                if [ "$score" -gt "$best" ]; then
+                  best="$score"
+                  found="$app/Contents/Developer"
+                fi
+                ;;
+            esac
           done
-          test -n "$found" || { echo "No compatible iOS 26 or 27 SDK installed on runner"; exit 1; }
+          test -n "$found" || { echo "No compatible iOS SDK installed"; exit 1; }
+          echo "Selected $found"
+          DEVELOPER_DIR="$found" xcodebuild -version
+          DEVELOPER_DIR="$found" xcrun simctl list runtimes
           echo "DEVELOPER_DIR=$found" >> "$GITHUB_ENV"
       - name: Run storage regression tests
         run: |
