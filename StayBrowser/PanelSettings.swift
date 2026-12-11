@@ -33,7 +33,7 @@ extension Panel {
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
             if !settingsQuery.isEmpty { renderSettingMatches(); return }
             let sections: [(String, [(String,String)])] = [
-                ("Browsing", [("General","house"),("Website fonts","textformat"),("Website translation","globe"),("Website dark mode","moon"),("Search engines","magnifyingglass"),("Startup and sessions","arrow.up.right.square"),("Link behavior","link")]),
+                ("Browsing", [("General","house"),("Website fonts","textformat"),("Website translation","globe"),("Website dark mode","moon"),("Reading positions","bookmark"),("Website sizing","textformat.size"),("Desktop browsing","desktopcomputer"),("Search engines","magnifyingglass"),("Startup and sessions","arrow.up.right.square"),("Link behavior","link")]),
                 ("Managers", [("Tab manager","square.on.square"),("Bookmark manager","bookmark"),("History","clock")]),
                 ("Interface", [("Appearance","paintbrush"),("Navigation bar","rectangle.bottomthird.inset.filled"),("Toolbar appearance","slider.horizontal.3"),("Full screen","arrow.up.left.and.arrow.down.right")]),
                 ("Controls", [("Gestures","hand.tap"),("Device controls","sun.max"),("Quick controls","switch.2")]),
@@ -76,6 +76,8 @@ extension Panel {
             stack.addArrangedSubview(button(expanded ? "Header: Expanded" : "Header: Compact", "rectangle.topthird.inset.filled") { [weak self] in self?.browser.defaults.set(!expanded, forKey: "expandedTabHeader"); self?.render() })
         case "Search engines":
             renderSearchSettings()
+        case "Reading positions","Website sizing","Desktop browsing": renderReadingSettings(category)
+        case "Saved positions": renderSavedReading()
         case "Website dark mode": renderWebsiteDarkMode()
         case "Website translation": renderTranslationSettings()
         case "Website fonts": renderWebsiteFonts()
