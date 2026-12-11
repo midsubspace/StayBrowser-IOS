@@ -8,23 +8,34 @@ struct PageTranslationWorker: View {
     let texts: [String]
     let target: String
     let source: String?
-    let finish: (Result<[String], Error>) -> Void
+    let apply: (Int, String) async throws -> Void
+    let finish: (Result<Int, Error>) -> Void
+    @State private var completed = 0
     @State private var configuration: TranslationSession.Configuration?
     var body: some View {
-        VStack(spacing: 16) {
+        HStack(spacing: 8) {
             ProgressView()
-            Text("Translating website…")
-            Text("Apple may ask to download language models.").font(.footnote)
-        }.padding(24)
+            Text("Translating \(completed)/\(texts.count)").font(.caption)
+        }.padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.regularMaterial)
             .translationTask(configuration) { session in
                 do {
                     try await session.prepareTranslation()
                     let requests = texts.enumerated().map { TranslationSession.Request(sourceText: $0.element, clientIdentifier: String($0.offset)) }
-                    let responses = try await session.translations(from: requests)
-                    let ordered = responses.sorted { (Int($0.clientIdentifier ?? "") ?? 0) < (Int($1.clientIdentifier ?? "") ?? 0) }
-                    finish(.success(ordered.map(\.targetText)))
+                    var count = 0
+                    for start in stride(from: 0, to: requests.count, by: 12) {
+                        try Task.checkCancellation()
+                        let batch = Array(requests[start..<min(start + 12, requests.count)])
+                        for try await response in session.translate(batch: batch) {
+                            try Task.checkCancellation()
+                            guard let index = Int(response.clientIdentifier ?? "") else { continue }
+                            try await apply(index, response.targetText)
+                            count += 1
+                            completed = count
+                        }
+                    }
+                    finish(.success(count))
                 } catch { finish(.failure(error)) }
             }
             .onAppear { configuration = .init(source: source.map { Locale.Language(identifier: $0) }, target: Locale.Language(identifier: target)) }
@@ -36,6 +47,7 @@ extension Browser {
         guard !tabs.isEmpty, web === current, translationHost == nil else { if !automatic { translationMessage("Translation is already running or no page is selected.") }; return }
         let target = defaults.string(forKey: "translationTarget") ?? "en"
         let url = web.url
+        let token = UUID().uuidString
         Task { @MainActor in
             do {
                 let result = try await web.callAsyncJavaScript("""
@@ -50,9 +62,9 @@ extension Browser {
                         if (!p || p.closest('script,style,noscript,textarea,input,select,button,code,pre,[contenteditable],[translate=no],[hidden],[aria-hidden=true]') || !n.data.trim() || n.data.trim().length < 3 || n.data.length > 5000 || !p.getClientRects().length) continue;
                         nodes.push(n);
                     }
-                    window.__stayTranslation = {nodes, originals:nodes.map(n=>n.data), applied:[]};
+                    window.__stayTranslation = {token,nodes, originals:nodes.map(n=>n.data), applied:[]};
                     return {texts:window.__stayTranslation.originals, language:story ? (document.querySelector("dd.language")?.textContent.trim() || "") : ""};
-                    """, arguments: [:], in: nil, contentWorld: .defaultClient)
+                    """, arguments: ["token": token], in: nil, contentWorld: .defaultClient)
                 guard let payload = result as? [String:Any], let texts = payload["texts"] as? [String], !texts.isEmpty else { if !automatic { translationMessage("No eligible page text found. Wait for the page to load and try again.") }; return }
                 let recognizer = NLLanguageRecognizer()
                 recognizer.processString(texts.joined(separator: " ").prefix(4000).description)
@@ -63,7 +75,17 @@ extension Browser {
                     restoreTranslation(web); if !automatic { translationMessage("Detected language already matches the target: " + target) }; return
                 }
                 guard web === current, web.url == url, translationHost == nil else { restoreTranslation(web); return }
-                let worker = PageTranslationWorker(texts: texts, target: target, source: source) { [weak self, weak web] result in
+                let worker = PageTranslationWorker(texts: texts, target: target, source: source, apply: { [weak web] index, translated in
+                    guard let web = web, web.url == url else { throw CancellationError() }
+                    let applied = try await web.callAsyncJavaScript("""
+                        const s=window.__stayTranslation;
+                        if(!s || s.token !== token) return false;
+                        const n=s.nodes[index];
+                        if(n && n.isConnected && n.data===s.originals[index]) {n.data=translated;s.applied[index]=translated;}
+                        return true;
+                        """, arguments: ["token":token,"index":index,"translated":translated], in:nil, contentWorld:.defaultClient)
+                    guard applied as? Bool == true else { throw CancellationError() }
+                }) { [weak self, weak web] result in
                     Task { @MainActor in
                         guard let self = self else { return }
                         self.translationHost?.willMove(toParent: nil)
@@ -72,16 +94,10 @@ extension Browser {
                         self.translationHost = nil
                         guard let web = web, web.url == url else { return }
                         switch result {
-                        case .success(let translated):
-                            let applied = try? await web.callAsyncJavaScript("""
-                                const s=window.__stayTranslation;
-                                if (!s || s.nodes.length !== translated.length) return 0;
-                                let count=0;
-                                s.nodes.forEach((n,i)=>{if(n.isConnected && n.data===s.originals[i]) {n.data=translated[i];s.applied[i]=translated[i];count++;}}); return count;
-                                """, arguments: ["translated": translated], in: nil, contentWorld: .defaultClient)
-                            if !automatic { self.translationMessage("Translated \(applied as? Int ?? 0) text segments.") }
+                        case .success:
+                            break
                         case .failure(let error):
-                            self.restoreTranslation(web)
+                            if error is CancellationError { return }
                             if !automatic && self.presentedViewController == nil {
                                 let a = UIAlertController(title: "Translation unavailable", message: error.localizedDescription, preferredStyle: .alert)
                                 a.addAction(UIAlertAction(title: "OK", style: .default)); self.present(a, animated: true)
@@ -91,7 +107,7 @@ extension Browser {
                 }
                 let host = UIHostingController(rootView: worker)
                 translationHost = host
-                addChild(host); host.view.backgroundColor = .clear; host.view.frame = view.bounds; host.view.autoresizingMask = [.flexibleWidth,.flexibleHeight]; host.view.isUserInteractionEnabled = true
+                addChild(host); host.view.backgroundColor = .clear; host.view.frame = CGRect(x: max(0, view.bounds.width - 190), y: view.safeAreaInsets.top + 8, width: 182, height: 44); host.view.autoresizingMask = [.flexibleLeftMargin,.flexibleBottomMargin]; host.view.isUserInteractionEnabled = false
                 view.addSubview(host.view); host.didMove(toParent: self)
             } catch { restoreTranslation(web); if !automatic { translationMessage(error.localizedDescription) } }
         }
