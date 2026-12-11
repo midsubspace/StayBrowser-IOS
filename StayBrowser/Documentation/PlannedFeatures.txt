@@ -3,6 +3,7 @@ Completed and accepted: foundation, configurable navigation, tab management and 
 Accepted: About, documentation and settings refinements through candidate 50.1.
 Integration candidate 51 accepted; CI run 52 passed. Stable version 1.6 prepared December 10, 2026.
 # 1.7 | In development — Reading and browsing
+Minimum supported OS for 1.7 and later: iOS 27.0. Version 1.6 remains the iOS 16-compatible stable release.
 Stage 1: Custom website fonts including bundled OpenDyslexic, global and site preferences, typography controls and preview.
 Stage 2: Automatic website translation.
 Stage 3: Advanced scroll saving, named reading positions and restoration.
