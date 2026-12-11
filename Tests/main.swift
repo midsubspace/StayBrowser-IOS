@@ -111,3 +111,15 @@ let legacyData = try! JSONEncoder().encode([bookmark])
 let modern = try! JSONDecoder().decode([ModernBookmarkFixture].self, from: legacyData)
 check(modern.first?.folder == "Reading" && modern.first?.id == nil && modern.first?.created == nil, "legacy bookmark migration preserves unknown dates")
 print("Integration regression tests passed")
+
+var fontFixture = WebsiteFontSettings()
+check(fontFixture.css().isEmpty, "fonts disabled by default")
+fontFixture.enabled = true
+check(fontFixture.css().contains("StayOpenDyslexic"), "OpenDyslexic CSS")
+var fontStore = WebsiteFontStore(); fontStore.global = fontFixture
+var overrideFont = WebsiteFontSettings(); overrideFont.family = "Georgia"; overrideFont.enabled = true
+fontStore.sites["example.org"] = overrideFont
+fontStore.save(defaults)
+check(WebsiteFontStore.load(defaults).effective(host: "example.org").family == "Georgia", "site font override")
+check(WebsiteFontStore.load(defaults).effective(host: "other.org").family == "OpenDyslexic", "global font fallback")
+fontFixture.family = "invalid"; check(!fontFixture.valid && fontFixture.css().isEmpty, "invalid font rejected")
