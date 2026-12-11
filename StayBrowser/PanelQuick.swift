@@ -4,7 +4,7 @@ import AVFoundation
 
 extension Panel {
     static var quickDefaults: [String] { ["status","brightness","presets","volume","awake","torch","orientation","toolbar","statusbar","refresh","home","newtab","save","history"] }
-    static var quickAvailable: [String] { quickDefaults + ["translate","originalText","translateSelection","cancelTranslation"] }
+    static var quickAvailable: [String] { quickDefaults + ["translate","originalText","translateSelection","cancelTranslation","darkMode","darkSettings"] }
     var quickItems: [String] {
         let saved = browser.defaults.stringArray(forKey: "quickItems") ?? Self.quickDefaults
         return saved.filter { Self.quickAvailable.contains($0) }
