@@ -43,11 +43,19 @@ struct PageTranslationWorker: View {
 }
 
 extension Browser {
+    func cancelPageTranslation() {
+        translationToken = nil
+        translationHost?.willMove(toParent: nil)
+        translationHost?.view.removeFromSuperview()
+        translationHost?.removeFromParent()
+        translationHost = nil
+    }
     func translatePage(_ web: WKWebView, automatic: Bool = false) {
-        guard !tabs.isEmpty, web === current, translationHost == nil else { if !automatic { translationMessage("Translation is already running or no page is selected.") }; return }
+        guard !tabs.isEmpty, web === current, translationToken == nil else { if !automatic { translationMessage("Translation is already running or no page is selected.") }; return }
         let target = defaults.string(forKey: "translationTarget") ?? "en"
         let url = web.url
         let token = UUID().uuidString
+        translationToken = token
         Task { @MainActor in
             do {
                 let result = try await web.callAsyncJavaScript("""
@@ -65,7 +73,8 @@ extension Browser {
                     window.__stayTranslation = {token,nodes, originals:nodes.map(n=>n.data), applied:[]};
                     return {texts:window.__stayTranslation.originals, language:story ? (document.querySelector("dd.language")?.textContent.trim() || "") : ""};
                     """, arguments: ["token": token], in: nil, contentWorld: .defaultClient)
-                guard let payload = result as? [String:Any], let texts = payload["texts"] as? [String], !texts.isEmpty else { if !automatic { translationMessage("No eligible page text found. Wait for the page to load and try again.") }; return }
+                guard translationToken == token else { return }
+                guard let payload = result as? [String:Any], let texts = payload["texts"] as? [String], !texts.isEmpty else { cancelPageTranslation(); if !automatic { translationMessage("No eligible page text found. Wait for the page to load and try again.") }; return }
                 let recognizer = NLLanguageRecognizer()
                 recognizer.processString(texts.joined(separator: " ").prefix(4000).description)
                 let declared = (payload["language"] as? String ?? "").lowercased()
@@ -74,9 +83,9 @@ extension Browser {
                 if source == target {
                     restoreTranslation(web); if !automatic { translationMessage("Detected language already matches the target: " + target) }; return
                 }
-                guard web === current, web.url == url, translationHost == nil else { restoreTranslation(web); return }
-                let worker = PageTranslationWorker(texts: texts, target: target, source: source, apply: { [weak web] index, translated in
-                    guard let web = web, web.url == url else { throw CancellationError() }
+                guard web === current, web.url == url, translationToken == token else { if translationToken == token { cancelPageTranslation() }; return }
+                let worker = PageTranslationWorker(texts: texts, target: target, source: source, apply: { [weak self, weak web] index, translated in
+                    guard self?.translationToken == token, let web = web, web.url == url else { throw CancellationError() }
                     let applied = try await web.callAsyncJavaScript("""
                         const s=window.__stayTranslation;
                         if(!s || s.token !== token) return false;
@@ -87,11 +96,8 @@ extension Browser {
                     guard applied as? Bool == true else { throw CancellationError() }
                 }) { [weak self, weak web] result in
                     Task { @MainActor in
-                        guard let self = self else { return }
-                        self.translationHost?.willMove(toParent: nil)
-                        self.translationHost?.view.removeFromSuperview()
-                        self.translationHost?.removeFromParent()
-                        self.translationHost = nil
+                        guard let self = self, self.translationToken == token else { return }
+                        self.cancelPageTranslation()
                         guard let web = web, web.url == url else { return }
                         switch result {
                         case .success:
@@ -109,7 +115,7 @@ extension Browser {
                 translationHost = host
                 addChild(host); host.view.backgroundColor = .clear; host.view.frame = CGRect(x: max(0, view.bounds.width - 190), y: view.safeAreaInsets.top + 8, width: 182, height: 44); host.view.autoresizingMask = [.flexibleLeftMargin,.flexibleBottomMargin]; host.view.isUserInteractionEnabled = false
                 view.addSubview(host.view); host.didMove(toParent: self)
-            } catch { restoreTranslation(web); if !automatic { translationMessage(error.localizedDescription) } }
+            } catch { guard translationToken == token else { return }; cancelPageTranslation(); if !automatic { translationMessage(error.localizedDescription) } }
         }
     }
     func translationMessage(_ message: String) {
@@ -118,10 +124,11 @@ extension Browser {
         a.addAction(UIAlertAction(title: "OK", style: .default)); present(a, animated: true)
     }
     func restoreTranslation(_ web: WKWebView) {
+        cancelPageTranslation()
         web.evaluateJavaScript("""
             const s=window.__stayTranslation;
             if(s){s.nodes.forEach((n,i)=>{if(n.isConnected && n.data===s.applied[i]) n.data=s.originals[i];});delete window.__stayTranslation;}
-            """, completionHandler: nil)
+            """, in: nil, in: .defaultClient, completionHandler: nil)
     }
     func autoTranslate(_ web: WKWebView) {
         guard !tabs.isEmpty, web === current, !currentIsPrivate, let host = web.url?.host else { return }
