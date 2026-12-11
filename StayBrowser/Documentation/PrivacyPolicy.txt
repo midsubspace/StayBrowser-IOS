@@ -1,5 +1,5 @@
 # 1. Scope and revision
-Effective and revised December 9, 2026 (project local date). Applies to the current Stay Browser development candidate. Developer: Midsubspace.
+Effective December 9, 2026; revised December 10, 2026 for version 1.6. Applies to the Stay Browser 1.6. Developer: Midsubspace.
 # 2. Local browser information
 The app stores bookmarks, folder paths and metadata, favorites, icons, preferences, normal history URLs, titles and visit dates, tab records, groups, recently closed tabs and startup archives in local app storage. Optional normal-session scroll offsets are saved. These records support organization and restoration.
 # 3. Website data
