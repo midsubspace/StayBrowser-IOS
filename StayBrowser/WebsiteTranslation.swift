@@ -3,9 +3,35 @@ import WebKit
 import SwiftUI
 import Translation
 import NaturalLanguage
+import CryptoKit
+
+// Local, bounded, per-segment cache. No private browsing writes.
+@MainActor final class PageTranslationCache {
+    static let shared = PageTranslationCache()
+    private let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("StayTranslation", isDirectory: true)
+    private func file(_ key: String) -> URL { folder.appendingPathComponent(SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()) }
+    func read(_ key: String) -> String? { try? String(contentsOf: file(key), encoding: .utf8) }
+    func write(_ value: String, key: String) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? Data(value.utf8).write(to: file(key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+    func trim() {
+        let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? []
+        let entries = files.compactMap { url -> (URL, Int, Date)? in
+            guard let v = try? url.resourceValues(forKeys: keys) else { return nil }
+            return (url, v.fileSize ?? 0, v.contentModificationDate ?? .distantPast)
+        }.sorted { $0.2 < $1.2 }
+        var size = entries.reduce(0) { $0 + $1.1 }
+        for entry in entries where size > 50 * 1024 * 1024 { try? FileManager.default.removeItem(at: entry.0); size -= entry.1 }
+    }
+    func clear() { try? FileManager.default.removeItem(at: folder) }
+}
 
 struct PageTranslationWorker: View {
     let texts: [String]
+    let cached: [Int: String]
+    let order: [Int]
     let target: String
     let source: String?
     let apply: (Int, String) async throws -> Void
@@ -21,9 +47,12 @@ struct PageTranslationWorker: View {
             .background(.regularMaterial)
             .translationTask(configuration) { session in
                 do {
-                    try await session.prepareTranslation()
-                    let requests = texts.enumerated().map { TranslationSession.Request(sourceText: $0.element, clientIdentifier: String($0.offset)) }
                     var count = 0
+                    for index in order {
+                        if let value = cached[index] { try await apply(index, value); count += 1; completed = count }
+                    }
+                    let requests = order.filter { cached[$0] == nil }.map { TranslationSession.Request(sourceText: texts[$0], clientIdentifier: String($0)) }
+                    if !requests.isEmpty { try await session.prepareTranslation() }
                     for start in stride(from: 0, to: requests.count, by: 12) {
                         try Task.checkCancellation()
                         let batch = Array(requests[start..<min(start + 12, requests.count)])
@@ -54,6 +83,7 @@ extension Browser {
         guard !tabs.isEmpty, web === current, translationToken == nil else { if !automatic { translationMessage("Translation is already running or no page is selected.") }; return }
         let target = defaults.string(forKey: "translationTarget") ?? "en"
         let url = web.url
+        let useCache = !currentIsPrivate && (defaults.object(forKey: "translationCacheEnabled") as? Bool ?? true)
         let token = UUID().uuidString
         translationToken = token
         Task { @MainActor in
@@ -71,7 +101,8 @@ extension Browser {
                         nodes.push(n);
                     }
                     window.__stayTranslation = {token,nodes, originals:nodes.map(n=>n.data), applied:[]};
-                    return {texts:window.__stayTranslation.originals, language:story ? (document.querySelector("dd.language")?.textContent.trim() || "") : ""};
+                    const order = nodes.map((n,i)=>{const r=n.parentElement.getBoundingClientRect();return {i,d:r.bottom<0 ? -r.bottom+innerHeight : r.top>innerHeight ? r.top-innerHeight : 0};}).sort((a,b)=>a.d-b.d || a.i-b.i).map(x=>x.i);
+                    return {order,texts:window.__stayTranslation.originals, language:story ? (document.querySelector("dd.language")?.textContent.trim() || "") : ""};
                     """, arguments: ["token": token], in: nil, contentWorld: .defaultClient)
                 guard translationToken == token else { return }
                 guard let payload = result as? [String:Any], let texts = payload["texts"] as? [String], !texts.isEmpty else { cancelPageTranslation(); if !automatic { translationMessage("No eligible page text found. Wait for the page to load and try again.") }; return }
@@ -84,7 +115,12 @@ extension Browser {
                     restoreTranslation(web); if !automatic { translationMessage("Detected language already matches the target: " + target) }; return
                 }
                 guard web === current, web.url == url, translationToken == token else { if translationToken == token { cancelPageTranslation() }; return }
-                let worker = PageTranslationWorker(texts: texts, target: target, source: source, apply: { [weak self, weak web] index, translated in
+                let order = payload["order"] as? [Int] ?? Array(texts.indices)
+                let cache = PageTranslationCache.shared
+                let keys = texts.map { (url?.absoluteString ?? "") + "\u{1F}" + (source ?? "auto") + "\u{1F}" + target + "\u{1F}" + $0 }
+                var cached: [Int:String] = [:]
+                if useCache { cache.trim(); for i in texts.indices { cached[i] = cache.read(keys[i]) } }
+                let worker = PageTranslationWorker(texts: texts, cached: cached, order: order, target: target, source: source, apply: { [weak self, weak web] index, translated in
                     guard self?.translationToken == token, let web = web, web.url == url else { throw CancellationError() }
                     let applied = try await web.callAsyncJavaScript("""
                         const s=window.__stayTranslation;
@@ -94,6 +130,7 @@ extension Browser {
                         return true;
                         """, arguments: ["token":token,"index":index,"translated":translated], in:nil, contentWorld:.defaultClient)
                     guard applied as? Bool == true else { throw CancellationError() }
+                    if useCache && cached[index] == nil { cache.write(translated, key: keys[index]) }
                 }) { [weak self, weak web] result in
                     Task { @MainActor in
                         guard let self = self, self.translationToken == token else { return }
@@ -142,6 +179,9 @@ extension Panel {
     func renderTranslationSettings() {
         aboutText("Apple on-device translation. Language downloads may be required. Automatic translation is disabled in private tabs. Initial candidate translates up to 400 text nodes in the main document.")
         managerToggle("Automatic translation", key: "autoTranslation")
+        if browser.defaults.object(forKey: "translationCacheEnabled") == nil { browser.defaults.set(true, forKey: "translationCacheEnabled") }
+        managerToggle("Save translated text locally", key: "translationCacheEnabled")
+        stack.addArrangedSubview(button("Clear translation cache", "trash") { PageTranslationCache.shared.clear() })
         let target = browser.defaults.string(forKey: "translationTarget") ?? "en"
         let picker = button("Target language: " + (Locale.current.localizedString(forLanguageCode: target) ?? target), "globe") {}
         picker.menu = UIMenu(children: ["en","es","fr","de","it","pt","ja","ko","zh","ar","ru","hi","nl","tr","pl","uk"].map { code in
