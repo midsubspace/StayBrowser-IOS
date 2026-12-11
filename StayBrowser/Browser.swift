@@ -10,6 +10,13 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
     var tabs: [WKWebView] = []
     var privateAppearance: [ObjectIdentifier: WebsiteDarkSettings] = [:]
     var lastWebsiteSystemStyle: UIUserInterfaceStyle = .unspecified
+    var privateReadingPrefs: [ObjectIdentifier:ReadingPreferences] = [:]
+    var privateReadingPositions: [ObjectIdentifier:ReadingStore] = [:]
+    var pendingReading: [ObjectIdentifier:ReadingPosition] = [:]
+    var readingExplicit = Set<ObjectIdentifier>()
+    var readingRestoring = Set<ObjectIdentifier>()
+    var readingTimer: Timer?
+    var lastReadingSave = Date.distantPast
     var selected = 0
     var savedURLs: [String] = []
     var tabRecords: [BrowserTabRecord] = []
@@ -85,6 +92,7 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
         persistSession()
         NotificationCenter.default.addObserver(self, selector: #selector(saveOnBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
         setToolbar(toolbarVisible)
+        startReadingTimer()
     }
     @objc func showBookmarks() {
         guard presentedViewController == nil else { return }
