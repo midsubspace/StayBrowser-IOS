@@ -129,7 +129,7 @@ final class Panel: UIViewController {
         let a = UIAlertController(title: "Homepage", message: nil, preferredStyle: .alert)
         a.addTextField { $0.text = self.browser.home; $0.keyboardType = .URL }
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        a.addAction(UIAlertAction(title: "Save", style: .default) { [weak self, weak a] _ in if let u = a?.textFields?.first?.text, !u.isEmpty { self?.browser.defaults.set(u, forKey: "home") } })
+        a.addAction(UIAlertAction(title: "Save", style: .default) { [weak self, weak a] _ in if let u = a?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !u.isEmpty { let address = u.contains("://") ? u : "https://" + u; if BrowserStorage.validURL(address) { self?.browser.defaults.set(address, forKey: "home") } } })
         present(a, animated: true)
     }
 }
