@@ -102,6 +102,9 @@ extension Browser {
         case .originalText: restoreTranslation(current)
         case .translateSelection: translatePage(current, selectionOnly: true)
         case .cancelTranslation: cancelPageTranslation()
+        case .darkMode: toggleWebsiteDarkMode()
+        case .darkSettings:
+            let panel=Panel(browser:self);panel.settingsOnly=true;panel.settingsCategory="Website dark mode";panel.modalPresentationStyle = .fullScreen;present(panel,animated:true)
         case .none: break
         case .brightness:
             let panel = Panel(browser: self)
