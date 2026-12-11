@@ -1,7 +1,7 @@
 name: StayBrowser
 options:
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "27.0"
 targets:
   StayBrowser:
     type: application
@@ -21,7 +21,7 @@ targets:
         UILaunchScreen: {}
         StayBrowserChannel: Development
         StayBrowserMilestone: "1.7"
-        StayBrowserCandidate: "1.7-1"
+        StayBrowserCandidate: "1.7-1.1"
         StayBrowserReleaseDate: "2026-12-10"
     settings:
       base:
