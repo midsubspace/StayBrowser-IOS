@@ -1,7 +1,7 @@
 import Foundation
 
 enum NavigationAction: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, volume, quick, privateTab, none
+    case back, forward, bookmarks, tabs, menu, brightness, settings, history, save, refresh, home, newtab, fullscreen, closeTab, share, copyURL, favorite, search, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation, none
     var title: String {
         switch self {
         case .back: return "Back"
@@ -25,12 +25,16 @@ enum NavigationAction: String, Codable, CaseIterable {
         case .volume: return "Media volume"
         case .quick: return "Quick controls"
         case .privateTab: return "New private tab"
+        case .translate: return "Translate page"
+        case .originalText: return "Original text"
+        case .translateSelection: return "Translate selection"
+        case .cancelTranslation: return "Cancel translation"
         case .none: return "Disabled"
         }
     }
 }
 enum NavigationButton: String, Codable, CaseIterable {
-    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL, volume, quick, privateTab
+    case back, forward, bookmarks, tabs, menu, home, refresh, search, brightness, fullscreen, history, save, favorite, closeTab, newtab, share, copyURL, volume, quick, privateTab, translate, originalText, translateSelection, cancelTranslation
     var action: NavigationAction { NavigationAction(rawValue: rawValue) ?? .none }
     var symbol: String {
         switch self {
@@ -54,6 +58,10 @@ enum NavigationButton: String, Codable, CaseIterable {
         case .volume: return "speaker.wave.2"
         case .quick: return "switch.2"
         case .privateTab: return "eye.slash"
+        case .translate: return "globe"
+        case .originalText: return "arrow.counterclockwise"
+        case .translateSelection: return "text.cursor"
+        case .cancelTranslation: return "xmark.circle"
         }
     }
 }
