@@ -33,7 +33,7 @@ extension Panel {
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
             if !settingsQuery.isEmpty { renderSettingMatches(); return }
             let sections: [(String, [(String,String)])] = [
-                ("Browsing", [("General","house"),("Search engines","magnifyingglass"),("Startup and sessions","arrow.up.right.square"),("Link behavior","link")]),
+                ("Browsing", [("General","house"),("Website fonts","textformat"),("Search engines","magnifyingglass"),("Startup and sessions","arrow.up.right.square"),("Link behavior","link")]),
                 ("Managers", [("Tab manager","square.on.square"),("Bookmark manager","bookmark"),("History","clock")]),
                 ("Interface", [("Appearance","paintbrush"),("Navigation bar","rectangle.bottomthird.inset.filled"),("Toolbar appearance","slider.horizontal.3"),("Full screen","arrow.up.left.and.arrow.down.right")]),
                 ("Controls", [("Gestures","hand.tap"),("Device controls","sun.max"),("Quick controls","switch.2")]),
@@ -76,6 +76,7 @@ extension Panel {
             stack.addArrangedSubview(button(expanded ? "Header: Expanded" : "Header: Compact", "rectangle.topthird.inset.filled") { [weak self] in self?.browser.defaults.set(!expanded, forKey: "expandedTabHeader"); self?.render() })
         case "Search engines":
             renderSearchSettings()
+        case "Website fonts": renderWebsiteFonts()
         case "General":
             stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
         case "Appearance":
