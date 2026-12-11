@@ -130,3 +130,15 @@ check(translationNavigation.save(defaults), "translation navigation saves")
 check(NavigationConfiguration.load(defaults).binding(.translate).hold == .originalText, "translation hold round trip")
 check(NavigationAction(rawValue: "translateSelection") == .translateSelection, "selection action registered")
 check(NavigationAction(rawValue: "cancelTranslation") == .cancelTranslation, "cancel action registered")
+
+var dark=WebsiteDarkSettings()
+check(dark.css(systemDark:true,nativeSupported:false).isEmpty,"website original default")
+dark.mode = .amoled
+check(dark.css(systemDark:true,nativeSupported:false).contains("#000000"),"AMOLED black")
+dark.mode = .automatic
+check(dark.css(systemDark:false,nativeSupported:false).isEmpty,"automatic light preserves original")
+check(dark.css(systemDark:true,nativeSupported:true).contains("color-scheme:dark"),"native dark preference")
+var darkStore=WebsiteDarkStore();darkStore.sites["example.org"]=dark;darkStore.save(defaults)
+check(WebsiteDarkStore.load(defaults).effective(host:"EXAMPLE.ORG").mode == .automatic,"site appearance persists")
+check(WebsiteDarkStore.load(defaults).effective(host:"other.org").mode == .original,"global appearance unchanged")
+check(!WebsiteDarkSettings.validColor("#oops"),"invalid color rejected")
