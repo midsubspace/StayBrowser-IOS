@@ -5,6 +5,8 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
     struct Bookmark: Codable { var name: String; var url: String; var folder: String? = nil; var favorite: Bool? = nil; var icon: String? = nil; var id: UUID? = nil; var created: Date? = nil; var modified: Date? = nil }
     var translationHost: UIViewController?
     var translationToken: String?
+    var translationPrefetchWeb: WKWebView?
+    var translationPrefetchDelegate: TranslationPrefetchDelegate?
     var tabs: [WKWebView] = []
     var selected = 0
     var savedURLs: [String] = []
