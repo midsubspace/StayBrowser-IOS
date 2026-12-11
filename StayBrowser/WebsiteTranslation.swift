@@ -110,16 +110,56 @@ struct PageTranslationWorker: View {
     }
 }
 
+@MainActor final class TranslationPrefetchDelegate: NSObject, WKNavigationDelegate {
+    weak var browser: Browser?
+    weak var origin: WKWebView?
+    let originURL: URL?
+    let destination: URL
+    init(browser: Browser, origin: WKWebView, destination: URL) {
+        self.browser=browser; self.origin=origin; self.originURL=origin.url; self.destination=destination
+    }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard let b=browser, let origin, !b.tabs.isEmpty, b.current === origin, origin.url == originURL, !b.currentIsPrivate, b.translationToken == nil, webView.url == destination else { browser?.stopTranslationPrefetch(); return }
+        b.translatePage(webView, automatic:true, prefetch:true)
+    }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { browser?.stopTranslationPrefetch() }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { browser?.stopTranslationPrefetch() }
+}
 extension Browser {
+    func stopTranslationPrefetch() {
+        translationPrefetchWeb?.stopLoading()
+        translationPrefetchWeb?.removeFromSuperview()
+        translationPrefetchWeb=nil; translationPrefetchDelegate=nil
+    }
+    func pretranslateNextChapter(_ web: WKWebView) {
+        guard defaults.bool(forKey:"translationPrefetch"), defaults.object(forKey:"translationCacheEnabled") as? Bool ?? true, !currentIsPrivate, web.url?.host == "archiveofourown.org", translationPrefetchWeb == nil else { return }
+        let original=web.url
+        Task { @MainActor [weak self, weak web] in
+            guard let self, let web else { return }
+            let next=try? await web.callAsyncJavaScript("""
+                return document.querySelector('li.chapter.next a, li.next a[href*="/chapters/"]')?.href || "";
+                """,arguments:[:],in:nil,contentWorld:.defaultClient)
+            guard !self.tabs.isEmpty, self.current === web, web.url == original, !self.currentIsPrivate, self.translationToken == nil, self.translationPrefetchWeb == nil, let raw=next as? String, let url=URL(string:raw), url.scheme=="https",url.host=="archiveofourown.org",url.path.contains("/chapters/"),url != original else { return }
+            let config=WKWebViewConfiguration(); config.websiteDataStore=web.configuration.websiteDataStore
+            let hidden=WKWebView(frame:web.bounds,configuration:config)
+            hidden.alpha=0.01; hidden.isUserInteractionEnabled=false
+            self.view.insertSubview(hidden,at:0)
+            let delegate=TranslationPrefetchDelegate(browser:self,origin:web,destination:url)
+            self.translationPrefetchWeb=hidden; self.translationPrefetchDelegate=delegate; hidden.navigationDelegate=delegate
+            hidden.load(URLRequest(url:url))
+        }
+    }
     func cancelPageTranslation() {
         translationToken = nil
         translationHost?.willMove(toParent: nil)
         translationHost?.view.removeFromSuperview()
         translationHost?.removeFromParent()
         translationHost = nil
+        stopTranslationPrefetch()
     }
-    func translatePage(_ web: WKWebView, automatic: Bool = false, incremental: Bool = false, selectionOnly: Bool = false) {
-        guard !tabs.isEmpty, web === current, translationToken == nil else { if !automatic { translationMessage("Translation is already running or no page is selected.") }; return }
+    func translatePage(_ web: WKWebView, automatic: Bool = false, incremental: Bool = false, selectionOnly: Bool = false, prefetch: Bool = false) {
+        guard !tabs.isEmpty, (web === current || (prefetch && web === translationPrefetchWeb && !currentIsPrivate)), translationToken == nil else { if !automatic { translationMessage("Translation is already running or no page is selected.") }; return }
+        if !prefetch { stopTranslationPrefetch() }
         let target = defaults.string(forKey: "translationTarget") ?? "en"
         let url = web.url
         let useCache = !currentIsPrivate && (defaults.object(forKey: "translationCacheEnabled") as? Bool ?? true)
@@ -130,7 +170,7 @@ extension Browser {
                 let result = try await web.callAsyncJavaScript("""
                     if (!document.body) return {texts:[],order:[]};
                     const previous = window.__stayTranslation;
-                    if (previous && !incremental && !selectionOnly) { previous.nodes.forEach((n,i)=>{if(n.isConnected && n.data===previous.applied[i]) n.data=previous.originals[i];}); delete window.__stayTranslation; }
+                    if (previous && !incremental && !selectionOnly) { [...(previous.prior||[]),previous].reverse().forEach(p=>p.nodes.forEach((n,i)=>{if(n.isConnected && n.data===p.applied[i]) n.data=p.originals[i];})); delete window.__stayTranslation; window.__stayTranslationDisabled=false; }
                     const story = location.hostname.endsWith("archiveofourown.org") ? document.querySelector("#workskin") : null;
                     const walker = document.createTreeWalker(story || document.body, NodeFilter.SHOW_TEXT);
                     const nodes = []; let n; const selection=window.getSelection();
@@ -138,7 +178,7 @@ extension Browser {
                         const p = n.parentElement;
                         if (!p || p.closest('script,style,noscript,textarea,input,select,button,code,pre,[contenteditable],[translate=no],[hidden],[aria-hidden=true]') || !n.data.trim() || n.data.trim().length < 3 || !p.getClientRects().length) continue;
                         if(selectionOnly && (!selection || selection.isCollapsed || !selection.containsNode(n,true))) continue;
-                        if((incremental || selectionOnly) && previous && previous.nodes.some((old,i)=>old===n && previous.applied[i]===n.data)) continue;
+                        if((incremental || selectionOnly) && previous && [...(previous.prior||[]),previous].some(p=>p.nodes.some((old,i)=>old===n && p.applied[i]===n.data))) continue;
                         nodes.push(n);
                     }
                     const originals=nodes.map(n=>n.data), segments=[], owners=[], distances=[], groups=[];
@@ -179,7 +219,7 @@ extension Browser {
                     if language.split(separator: "-").first.map(String.init) != targetBase { sources[i] = language }
                 }
                 if sources.isEmpty { cancelPageTranslation(); if !automatic { translationMessage("No foreign-language text detected.") }; return }
-                guard web === current, web.url == url, translationToken == token else { if translationToken == token { cancelPageTranslation() }; return }
+                guard (web === current || (prefetch && web === translationPrefetchWeb)), web.url == url, translationToken == token else { if translationToken == token { cancelPageTranslation() }; return }
                 let order = (payload["order"] as? [Int] ?? Array(texts.indices)).filter { sources[$0] != nil }
                 let cache = PageTranslationCache.shared
                 let keys = texts.enumerated().map { (url?.absoluteString ?? "") + "\u{1F}" + (sources[$0.offset] ?? "auto") + "\u{1F}" + target + "\u{1F}" + $0.element }
@@ -187,6 +227,7 @@ extension Browser {
                 if useCache { cache.trim(); for i in order { cached[i] = cache.read(keys[i]) } }
                 let worker = PageTranslationWorker(texts: texts, cached: cached, order: order, target: target, sources: sources, apply: { [weak self, weak web] index, translated in
                     guard self?.translationToken == token, let web = web, web.url == url else { throw CancellationError() }
+                    if prefetch { if useCache && cached[index] == nil { cache.write(translated,key:keys[index]) }; return }
                     let applied = try await web.callAsyncJavaScript("""
                         const s=window.__stayTranslation;
                         if(!s || s.token !== token) return false;
@@ -207,7 +248,7 @@ extension Browser {
                         switch result {
                         case .success:
                             if useCache { cache.trim() }
-                            self.scheduleDynamicTranslation(web)
+                            if !prefetch { self.scheduleDynamicTranslation(web); self.pretranslateNextChapter(web) }
                         case .failure(let error):
                             if error is CancellationError { return }
                             if !automatic && self.presentedViewController == nil {
@@ -242,7 +283,7 @@ extension Browser {
         }
     }
     func scheduleDynamicTranslation(_ web: WKWebView) {
-        guard defaults.bool(forKey: "translationDynamic"), !currentIsPrivate else { return }
+        guard !tabs.isEmpty, defaults.bool(forKey: "translationDynamic"), !currentIsPrivate else { return }
         let url = web.url
         Task { @MainActor [weak self, weak web] in
             try? await Task.sleep(for: .seconds(3))
@@ -270,6 +311,7 @@ extension Panel {
     func renderTranslationSettings() {
         aboutText("Apple on-device translation. Language downloads may be required. Automatic translation is disabled in private tabs. Translation prioritizes visible text and processes long pages in small batches.")
         managerToggle("Automatic translation", key: "autoTranslation")
+        managerToggle("Pretranslate next AO3 chapter", key: "translationPrefetch")
         managerToggle("Translate dynamically loaded content", key: "translationDynamic")
         let stats = PageTranslationCache.shared.statistics()
         aboutText("Cache: \(stats.0) segments, \(stats.1 / 1024) KB")
