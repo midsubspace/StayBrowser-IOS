@@ -53,7 +53,7 @@ extension Panel {
             for p in orderedFolders where query.isEmpty ? p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder : p.localizedCaseInsensitiveContains(query) && (!local || p.components(separatedBy: "/").dropLast().joined(separator: "/") == folder) {
                 let count = browser.bookmarks.filter { let f = $0.folder ?? ""; return f == p || f.hasPrefix(p + "/") }.count
                 let sub = folders.filter { $0.split(separator: "/").dropLast().joined(separator: "/") == p }.count
-                let card = markCard(title: p.components(separatedBy: "/").last ?? p, subtitle: markFlag("markCounts") ? "\(count) bookmarks" : "", icon: folderIcon(p), favorite: false, open: { [weak self] in guard let s = self, !s.markReordering else { return }; s.folder = p; s.foldersOnly = false; s.query = ""; s.render() }, options: { [weak self] in self?.folderOptions(p) }, menu: folderMenu(p))
+                let card = markCard(title: p.components(separatedBy: "/").last ?? p, subtitle: markFlag("markCounts") ? "\(count) bookmarks · \(sub) folders" : "", icon: folderIcon(p), favorite: false, open: { [weak self] in guard let s = self, !s.markReordering else { return }; s.folder = p; s.foldersOnly = false; s.query = ""; s.render() }, options: { [weak self] in self?.folderOptions(p) }, menu: folderMenu(p))
                 cards.append(bookmarkDragCard(card, item: "folder:" + p))
             }
         }
@@ -97,7 +97,7 @@ extension Panel {
         let more = tabIcon("ellipsis", "Options for " + title, action: menu == nil ? options : {})
         if let menu = menu { more.menu = menu; more.showsMenuAsPrimaryAction = true }
         if markReordering { badge.text = "↕" }
-        card.addArrangedSubview(UIStackView(arrangedSubviews: [symbol, badge, UIView(), more]))
+        let controls = UIStackView(arrangedSubviews: [symbol, badge, UIView(), more]); controls.alignment = .center; card.addArrangedSubview(controls)
         var c = UIButton.Configuration.plain(); c.title = title; c.baseForegroundColor = .white
         c.contentInsets = .zero
         let fontSize = CGFloat(tabNumber("markFont", 17, 12, 26))
@@ -108,7 +108,7 @@ extension Panel {
         b.contentHorizontalAlignment = .leading; b.titleLabel?.numberOfLines = 2; b.titleLabel?.lineBreakMode = .byTruncatingTail
         b.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        card.addArrangedSubview(b)
+        if markLayout == 2 && browser.defaults.bool(forKey: "compactMarkList") { controls.insertArrangedSubview(b, at: 2); controls.arrangedSubviews[3].isHidden = true } else { card.addArrangedSubview(b) }
         if !subtitle.isEmpty {
             let l = UILabel(); l.text = subtitle; l.textColor = contrast ? .white : UIColor(white: 0.82, alpha: 1); l.font = .systemFont(ofSize: 12); l.lineBreakMode = .byTruncatingTail
             l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal); card.addArrangedSubview(l)
