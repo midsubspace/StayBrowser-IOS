@@ -6,15 +6,13 @@ Integration candidate 51 accepted; CI run 52 passed. Stable version 1.6 prepared
 Temporary minimum supported OS for 1.7: iOS 26.0; raise to iOS 27.0 when the hosted SDK is available. Version 1.6 remains the iOS 16-compatible stable release.
 Stage 1: Custom website fonts including bundled OpenDyslexic, global and site preferences, typography controls and preview.
 Stage 2: Native Apple translation, free and on-device. Builds 60–62 accepted for AO3, progressive translation and navigation. Build 63 caching and translation while reading passed; visible priority and original restoration failed. Build 64 combines both fixes with mixed-language filtering and removal of the 400-node limit. Build 65 targets next-chapter pretranslation. Subsequent stages: pause/cancel, modes, cache management, dynamic content, navigation integration and final testing.
-Stage 3: Advanced scroll saving, named reading positions and restoration.
-Automatic scrolling: adjustable hands-free scrolling.
-Scroll restoration: improve restoration across dynamic pages.
-Text scaling: readable page text size.
-Desktop mode: request desktop websites.
-Find on page: locate matching text.
-Pull to refresh: optional gesture.
-Dark mode: website appearance controls.
-Translation: Apple on-device; no paid provider planned.
+Stage 3: Website dark mode.
+Stage 4: Advanced scroll saving and restoration.
+Stage 6: Text scaling and page zoom.
+Stage 7: Desktop mode.
+Stage 9: Optional pull to refresh.
+Stage 11: Integration testing.
+Stage 12: Stable release.
 # 1.8 | Planned — Bookmark organization and backups
 Tags and filtering; import and export; trash and recovery; local Files backups and restore; duplicate management. No automatic cloud backup is planned.
 # 1.9 | Planned — Privacy and access
@@ -27,5 +25,10 @@ Reader mode; downloads and file handling; accessibility and additional reading t
 Silent mode and Focus controls are deferred because of platform restrictions. Actual website favicons and group-selector hover drop behavior are deferred. Additional automation and provider choices are under consideration, not commitments.
 # Roadmap policy
 Plans are not release promises. Features can change based on platform support, testing and user approval.
-# Current 1.7 stage order (supersedes earlier numbering)
-1 Fonts; 2 Translation; 3 Dark mode (3.1–3.7 accepted in GitHub build 68, 3.8 integration candidate 69); 4 Scroll restoration; 5 Auto-scroll; 6 Scaling and zoom; 7 Desktop mode; 8 Find; 9 Pull refresh; 10 Controls; 11 Integration; 12 Stable release.
+# Possible Future Features
+Automatic scrolling (former Stage 5): adjustable speed, pause, resume and stop.
+Find on page (former Stage 8): search and navigate matching text.
+Dedicated reading controls integration (former Stage 10): additional unified controls and customization.
+No committed version or release date. Existing controls and necessary feature-specific integration remain.
+# Current 1.7 stage order
+1 Fonts; 2 Translation; 3 Dark mode; 4 Scroll restoration; 6 Scaling and zoom; 7 Desktop mode; 9 Pull refresh; 11 Integration; 12 Stable release.
