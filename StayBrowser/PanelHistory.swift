@@ -7,7 +7,7 @@ extension Panel {
     }
     func historyCard(_ title: String, detail: String, icon: String, open: @escaping () -> Void, options: @escaping () -> Void) {
         let row = UIStackView(); row.spacing = 8; row.alignment = .center
-        row.isLayoutMarginsRelativeArrangement = true; row.layoutMargins = UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 8)
+        row.isLayoutMarginsRelativeArrangement = true; row.layoutMargins = UIEdgeInsets(top: browser.defaults.bool(forKey: "compactHistoryRows") ? 2 : 8, left: 10, bottom: browser.defaults.bool(forKey: "compactHistoryRows") ? 2 : 8, right: 8)
         let contrast = browser.defaults.bool(forKey: "historyContrast")
         row.backgroundColor = UIColor(white: contrast ? 0.08 : CGFloat(tabNumber("historyShade", 18, 8, 40))/100, alpha: 1)
         row.layer.cornerRadius = 12; row.layer.borderWidth = contrast ? 1 : 0; row.layer.borderColor = UIColor.white.cgColor
@@ -18,7 +18,7 @@ extension Panel {
         let size = CGFloat(tabNumber("historyFont", 17, 12, 26))
         c.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in var a = incoming; a.font = .systemFont(ofSize: size, weight: .semibold); return a }
         let b = UIButton(configuration: c, primaryAction: UIAction { _ in open() })
-        b.contentHorizontalAlignment = .leading; b.titleLabel?.numberOfLines = 2; b.titleLabel?.lineBreakMode = .byTruncatingTail
+        b.contentHorizontalAlignment = .leading; b.titleLabel?.numberOfLines = browser.defaults.bool(forKey: "compactHistoryRows") ? 1 : 2; b.titleLabel?.lineBreakMode = .byTruncatingTail
         b.setContentCompressionResistancePriority(.defaultLow, for: .horizontal); labels.addArrangedSubview(b)
         let l = UILabel(); l.text = detail; l.font = .systemFont(ofSize: 12); l.textColor = contrast ? .white : .lightGray; l.lineBreakMode = .byTruncatingTail
         l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal); labels.addArrangedSubview(l)
@@ -37,6 +37,7 @@ extension Panel {
         tabHeader.addArrangedSubview(search)
         let filter = UISegmentedControl(items: ["All", "Today", "7 days", "30 days"]); filter.selectedSegmentIndex = historyFilter; styleTabSegment(filter)
         filter.addAction(UIAction { [weak self, weak filter] _ in self?.historyFilter = filter?.selectedSegmentIndex ?? 0; self?.render() }, for: .valueChanged); tabHeader.addArrangedSubview(filter)
+        if browser.defaults.bool(forKey: "expandedHistoryHeader") { let hint = UILabel(); hint.text = "Filter visits by date or search by title and address."; hint.textColor = .lightGray; hint.numberOfLines = 0; tabHeader.addArrangedSubview(hint) }
         tabBarRow([button("Bookmarks", "bookmark") { [weak self] in self?.historyOnly = false; self?.render() }, button("Done", "checkmark") { [weak self] in self?.dismiss(animated: true) }], in: tabFooter)
         if browser.historyMode != "never" { tabFooter.addArrangedSubview(button("Clear history", "trash") { [weak self] in self?.confirmHistoryDelete(nil) }) }
         }
