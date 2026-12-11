@@ -44,3 +44,5 @@ No independently verified version configuration, feature allocation or release d
 Repository initial commit e573815 and native iOS browser commit c0a2f2c, December 7, 2026. Initial version number and distribution date not independently verified.
 # Sources and date convention
 GitHub commit history, historical project.yml snapshots and RELEASE-1.5.md. Dates above are repository author local dates, not App Store or distribution dates. Commit history is available at https://github.com/midsubspace/StayBrowser-IOS/commits/main/.
+# 1.7 development: GitHub builds 64–69
+Build 64 documentation only; 65–66 translation accepted; 67 packaging failed; 68 dark mode accepted. Build 69 candidate adds temporary private appearance, appearance refresh on activation/layout, media filter preservation and regression tests. Device acceptance pending.
