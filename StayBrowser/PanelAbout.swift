@@ -11,7 +11,7 @@ extension Panel {
         let candidate = info["StayBrowserCandidate"] as? String ?? "Unknown"
         let releaseDate = info["StayBrowserReleaseDate"] as? String ?? "Unknown"
         let minimum = info["MinimumOSVersion"] as? String ?? "26.0"
-        let details = "Stay Browser\nDeveloped by Midsubspace\nVersion: \(version)\nBuild: \(build)\nChannel: \(channel)\nDevelopment milestone: \(milestone)\nCandidate: \(candidate)\nMinimum iOS: \(minimum)\nProject started: December 7, 2026\nLatest stable version: 1.6\nRelease date: \(releaseDate)"
+        let details = "Stay Browser\nDeveloped by Midsubspace\nVersion: \(version)\nApp build: \(build)\nGitHub build: \(ciBuild)\nChannel: \(channel)\nDevelopment milestone: \(milestone)\nCandidate: \(candidate)\nMinimum iOS: \(minimum)\nProject started: December 7, 2026\nLatest stable version: 1.6\nRelease date: \(releaseDate)"
         if let icons = info["CFBundleIcons"] as? [String: Any], let primary = icons["CFBundlePrimaryIcon"] as? [String: Any], let names = primary["CFBundleIconFiles"] as? [String], let name = names.last, let image = UIImage(named: name) {
             let icon = UIImageView(image: image); icon.contentMode = .scaleAspectFit; icon.heightAnchor.constraint(equalToConstant: 88).isActive = true; stack.addArrangedSubview(icon)
         }
