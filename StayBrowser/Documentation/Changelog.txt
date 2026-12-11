@@ -46,3 +46,6 @@ Repository initial commit e573815 and native iOS browser commit c0a2f2c, Decembe
 GitHub commit history, historical project.yml snapshots and RELEASE-1.5.md. Dates above are repository author local dates, not App Store or distribution dates. Commit history is available at https://github.com/midsubspace/StayBrowser-IOS/commits/main/.
 # 1.7 development: GitHub builds 64–69
 Build 64 documentation only; 65–66 translation accepted; 67 packaging failed; 68 dark mode accepted. Build 69 candidate adds temporary private appearance, appearance refresh on activation/layout, media filter preservation and regression tests. Device acceptance pending.
+
+# 1.7 reading candidate
+Stage 3 accepted by owner. GitHub build 70 documentation-only passed. Next candidate combines active stages 4, 6, 7: reading markers, automatic positions, sizing and desktop preferences. Deferred stages 5, 8, 10 remain deferred. Device verification pending.
