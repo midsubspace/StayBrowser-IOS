@@ -7,10 +7,17 @@ import NaturalLanguage
 struct PageTranslationWorker: View {
     let texts: [String]
     let target: String
+    let source: String?
     let finish: (Result<[String], Error>) -> Void
     @State private var configuration: TranslationSession.Configuration?
     var body: some View {
-        Color.clear
+        VStack(spacing: 16) {
+            ProgressView()
+            Text("Translating website…")
+            Text("Apple may ask to download language models.").font(.footnote)
+        }.padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.regularMaterial)
             .translationTask(configuration) { session in
                 do {
                     try await session.prepareTranslation()
@@ -20,19 +27,21 @@ struct PageTranslationWorker: View {
                     finish(.success(ordered.map(\.targetText)))
                 } catch { finish(.failure(error)) }
             }
-            .onAppear { configuration = .init(source: nil, target: Locale.Language(identifier: target)) }
+            .onAppear { configuration = .init(source: source.map { Locale.Language(identifier: $0) }, target: Locale.Language(identifier: target)) }
     }
 }
 
 extension Browser {
     func translatePage(_ web: WKWebView, automatic: Bool = false) {
-        guard !tabs.isEmpty, web === current, translationHost == nil, !web.isLoading else { return }
+        guard !tabs.isEmpty, web === current, translationHost == nil else { if !automatic { translationMessage("Translation is already running or no page is selected.") }; return }
         let target = defaults.string(forKey: "translationTarget") ?? "en"
         let url = web.url
         Task { @MainActor in
             do {
                 let result = try await web.callAsyncJavaScript("""
-                    if (window.__stayTranslation || !document.body) return [];
+                    if (!document.body) return [];
+                    const previous = window.__stayTranslation;
+                    if (previous) { previous.nodes.forEach((n,i)=>{if(n.isConnected && n.data===previous.applied[i]) n.data=previous.originals[i];}); delete window.__stayTranslation; }
                     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
                     const nodes = []; let n;
                     while ((n = walker.nextNode()) && nodes.length < 400) {
@@ -43,14 +52,14 @@ extension Browser {
                     window.__stayTranslation = {nodes, originals:nodes.map(n=>n.data), applied:[]};
                     return window.__stayTranslation.originals;
                     """, arguments: [:], in: nil, contentWorld: .defaultClient)
-                guard let texts = result as? [String], !texts.isEmpty else { return }
+                guard let texts = result as? [String], !texts.isEmpty else { if !automatic { translationMessage("No eligible page text found. Wait for the page to load and try again.") }; return }
                 let recognizer = NLLanguageRecognizer()
                 recognizer.processString(texts.joined(separator: " ").prefix(4000).description)
                 if recognizer.dominantLanguage?.rawValue == target {
-                    restoreTranslation(web); return
+                    restoreTranslation(web); if !automatic { translationMessage("Detected language already matches the target: " + target) }; return
                 }
                 guard web === current, web.url == url, translationHost == nil else { restoreTranslation(web); return }
-                let worker = PageTranslationWorker(texts: texts, target: target) { [weak self, weak web] result in
+                let worker = PageTranslationWorker(texts: texts, target: target, source: recognizer.dominantLanguage?.rawValue) { [weak self, weak web] result in
                     Task { @MainActor in
                         guard let self = self else { return }
                         self.translationHost?.willMove(toParent: nil)
@@ -60,15 +69,17 @@ extension Browser {
                         guard let web = web, web.url == url else { return }
                         switch result {
                         case .success(let translated):
-                            _ = try? await web.callAsyncJavaScript("""
+                            let applied = try? await web.callAsyncJavaScript("""
                                 const s=window.__stayTranslation;
-                                if (!s || s.nodes.length !== translated.length) return;
-                                s.nodes.forEach((n,i)=>{if(n.isConnected && n.data===s.originals[i]) {n.data=translated[i];s.applied[i]=translated[i];}});
+                                if (!s || s.nodes.length !== translated.length) return 0;
+                                let count=0;
+                                s.nodes.forEach((n,i)=>{if(n.isConnected && n.data===s.originals[i]) {n.data=translated[i];s.applied[i]=translated[i];count++;}}); return count;
                                 """, arguments: ["translated": translated], in: nil, contentWorld: .defaultClient)
-                        case .failure:
+                            if !automatic { self.translationMessage("Translated \(applied as? Int ?? 0) text segments.") }
+                        case .failure(let error):
                             self.restoreTranslation(web)
                             if !automatic && self.presentedViewController == nil {
-                                let a = UIAlertController(title: "Translation unavailable", message: "Check supported languages and downloaded language models.", preferredStyle: .alert)
+                                let a = UIAlertController(title: "Translation unavailable", message: error.localizedDescription, preferredStyle: .alert)
                                 a.addAction(UIAlertAction(title: "OK", style: .default)); self.present(a, animated: true)
                             }
                         }
@@ -76,10 +87,15 @@ extension Browser {
                 }
                 let host = UIHostingController(rootView: worker)
                 translationHost = host
-                addChild(host); host.view.backgroundColor = .clear; host.view.frame = CGRect(x: 0,y: 0,width: 1,height: 1); host.view.isUserInteractionEnabled = false
+                addChild(host); host.view.backgroundColor = .clear; host.view.frame = view.bounds; host.view.autoresizingMask = [.flexibleWidth,.flexibleHeight]; host.view.isUserInteractionEnabled = true
                 view.addSubview(host.view); host.didMove(toParent: self)
-            } catch { restoreTranslation(web) }
+            } catch { restoreTranslation(web); if !automatic { translationMessage(error.localizedDescription) } }
         }
+    }
+    func translationMessage(_ message: String) {
+        guard presentedViewController == nil else { return }
+        let a = UIAlertController(title: "Website translation", message: message, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "OK", style: .default)); present(a, animated: true)
     }
     func restoreTranslation(_ web: WKWebView) {
         web.evaluateJavaScript("""
