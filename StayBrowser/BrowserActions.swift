@@ -57,7 +57,7 @@ extension Browser {
             panel.modalPresentationStyle = .fullScreen
             present(panel, animated: true)
         case .save: showBookmarkCurrentPage()
-        case .refresh: current.reload()
+        case .refresh: captureReading(current);current.reload()
         case .home: navigate(current, currentIsPrivate ? searchPreferences.homepage(true) : home)
         case .newtab: if currentIsPrivate { newPrivateTab() } else { addTab(home) }
         case .privateTab: newPrivateTab()
@@ -105,6 +105,11 @@ extension Browser {
         case .darkMode: toggleWebsiteDarkMode()
         case .darkSettings:
             let panel=Panel(browser:self);panel.settingsOnly=true;panel.settingsCategory="Website dark mode";panel.modalPresentationStyle = .fullScreen;present(panel,animated:true)
+        case .saveReading: saveNamedReading()
+        case .restoreReading: if let p=readingItems(current).filter({$0.url==current.url?.absoluteString}).max(by:{$0.date<$1.date}){restoreReading(p,on:current)}
+        case .readingManager: showReadingSettings("Saved positions")
+        case .websiteSizing: showReadingSettings("Website sizing")
+        case .desktopMode: captureReading(current);changeReadingPrefs(current,site:true){$0.desktop.toggle()};applyDesktopPreference(current,host:current.url?.host);current.reload()
         case .none: break
         case .brightness:
             let panel = Panel(browser: self)
