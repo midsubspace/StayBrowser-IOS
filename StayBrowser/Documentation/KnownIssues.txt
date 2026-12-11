@@ -1,11 +1,11 @@
 # WebKit and page state
 Restored tabs preserve URLs, not guaranteed live DOM, unsaved forms, media position or JavaScript state. Dynamic content can shift restored scroll offsets. Background pages may be suspended or evicted by iOS. Snapshots may be blank or stale.
 # Link routing
-Custom routing primarily handles HTTP(S) GET links. New-window POST forms and non-link context menus may behave differently from Safari. Ask-mode presentation and website-specific behavior require testing.
+Custom routing primarily handles HTTP(S) GET links. New-window POST forms and non-link context menus may behave differently from Safari. Ask-mode dismissal was revised in candidate 51; website-specific behavior requires testing. New-window POST requests are not converted to GET; those popups are unsupported.
 # Storage and privacy
 Recovery copies can retain deleted normal records. Older bookmark and folder creation dates may be unknown. Private browsing is not forensic erasure. Full data clearing and app lock are planned.
 # Drag and appearance
-Drag gestures, edge scrolling, compact cards and landscape layout depend on device behavior. Build 48 was accepted by the user; this does not constitute exhaustive device coverage.
+Drag gestures, edge scrolling, compact cards and landscape layout depend on device behavior. Candidates through 50.1 were accepted by the user; this does not constitute exhaustive device coverage. Actual website favicons and group-selector hover drop behavior are deferred.
 # Platform and signing
 Minimum deployment target is iOS 16. Newer iOS beta behavior may differ. Free-account sideloading generally requires periodic re-signing. Use the same custom bundle identifier and Apple ID for in-place upgrades; do not uninstall to resolve duplicate icons.
 # Deferred controls
