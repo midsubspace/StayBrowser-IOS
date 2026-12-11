@@ -34,7 +34,7 @@ extension Panel {
         search.searchTextField.addAction(UIAction { [weak search] _ in search?.resignFirstResponder() }, for: .editingDidEndOnExit)
         stack.addArrangedSubview(button("Copy document", "doc.on.doc") { UIPasteboard.general.string = body })
     }
-    static let settingCategories = ["General","Website fonts", "Website translation","Website dark mode","Search engines","Tab manager","Bookmark manager","Startup and sessions","Link behavior","Appearance","Toolbar appearance","Full screen","Gestures","Navigation bar","Device controls","Quick controls","History","About Stay Browser"]
+    static let settingCategories = ["General","Website fonts", "Website translation","Website dark mode","Reading positions","Saved positions","Website sizing","Desktop browsing","Search engines","Tab manager","Bookmark manager","Startup and sessions","Link behavior","Appearance","Toolbar appearance","Full screen","Gestures","Navigation bar","Device controls","Quick controls","History","About Stay Browser"]
     func settingControls(_ root: UIView) -> [(String, UIView)] {
         if let b = root as? UIButton { return [(b.configuration?.title ?? b.title(for: .normal) ?? b.accessibilityLabel ?? "", b)] }
         if let slider = root as? UISlider { return [(slider.accessibilityLabel ?? "", slider)] }
