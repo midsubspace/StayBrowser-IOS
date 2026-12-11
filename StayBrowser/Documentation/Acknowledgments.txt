@@ -9,3 +9,5 @@ GitHub Actions: https://github.com/actions/checkout and https://github.com/actio
 # Project
 Developed by Midsubspace. Repository: https://github.com/midsubspace/StayBrowser-IOS.
 The project license and exact dependency versions have not been independently verified; this acknowledgment is not a complete legal license inventory.
+# OpenDyslexic
+Typeface by Abbie Gonzalez. SIL Open Font License 1.1, included as OpenDyslexic-OFL.txt in the application bundle. Source: https://github.com/antijingoist/opendyslexic (archived upstream repository).
