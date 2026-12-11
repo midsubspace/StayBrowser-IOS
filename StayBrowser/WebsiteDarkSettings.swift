@@ -42,8 +42,8 @@ struct WebsiteDarkSettings: Codable, Equatable {
         body,main,article,section,header,footer,nav,aside,div,table,thead,tbody,tr,td,th,form,dialog,details,summary,blockquote,pre,code,input,textarea,select,button{background-color:\(bg)!important;color:\(fg)!important;border-color:\(fg)55!important;}
         p,span,h1,h2,h3,h4,h5,h6,li,label,dt,dd,strong,em,b,i{color:\(fg)!important;}
         a,a *{color:\(ln)!important;}
-        img,video,canvas,svg,picture{filter:brightness(\(100-imageDimming)%)!important;}
-        html{filter:brightness(\(brightness)%) contrast(\(contrast)%);}
+        \(imageDimming == 0 ? "" : "img,video,canvas{filter:brightness(\(100-imageDimming)%)!important;}")
+        \(brightness == 100 && contrast == 100 ? "" : "html{filter:brightness(\(brightness)%) contrast(\(contrast)%);}")
         """
     }
 }
