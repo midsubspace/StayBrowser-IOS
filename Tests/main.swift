@@ -157,3 +157,13 @@ check(!mediaFixture.valid && mediaFixture.css(systemDark:true,nativeSupported:fa
 var darkNavigation=NavigationConfiguration.standard();darkNavigation.buttons.append(.init(button:.darkMode,tap:.darkMode,hold:.darkSettings))
 check(darkNavigation.save(defaults),"dark navigation saves")
 check(NavigationConfiguration.load(defaults).binding(.darkMode).hold == .darkSettings,"dark hold persists")
+
+var reading=ReadingStore();let readingURL="https://example.org/chapter"
+reading.put(ReadingPosition(url:readingURL,name:"auto",y:50,fraction:0.5))
+reading.put(ReadingPosition(url:readingURL,name:"auto",y:60,fraction:0.6))
+reading.put(ReadingPosition(url:readingURL,name:"manual",y:20,fraction:0.2,manual:true))
+check(reading.positions.count==2,"automatic replaces, manual retained")
+reading.save(defaults)
+check(ReadingStore.load(defaults).positions.count==2,"reading persistence")
+var invalidReading=ReadingPreferences();invalidReading.zoom=201
+check(!invalidReading.valid,"invalid zoom")
