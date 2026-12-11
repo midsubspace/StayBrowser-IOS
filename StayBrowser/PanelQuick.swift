@@ -94,7 +94,7 @@ extension Panel {
         label.text = formatter.string(from: Date()) + "  ·  Battery: " + battery + (charging ? " ⚡" : "") + "\nGuided Access: " + (UIAccessibility.isGuidedAccessEnabled ? "On" : "Off")
     }
     func renderQuickEditor() {
-        stack.addArrangedSubview(button("Finish customization","checkmark") { [weak self] in self?.quickEditing = false; self?.render() })
+        if !settingsOnly { stack.addArrangedSubview(button("Finish customization","checkmark") { [weak self] in self?.quickEditing = false; self?.render() }) }
         let items = quickItems
         for (index,key) in items.enumerated() {
             stack.addArrangedSubview(button("\(index + 1). " + quickTitle(key),"line.3.horizontal") { [weak self] in
