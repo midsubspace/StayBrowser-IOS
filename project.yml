@@ -12,15 +12,20 @@ targets:
       - path: StayBrowser/Documentation
         type: folder
         buildPhase: resources
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Stay Browser
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        StayBrowserChannel: Development
+        StayBrowserMilestone: "1.6"
+        StayBrowserCandidate: "50.1"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.midsubspace.staybrowser
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Stay Browser
-        INFOPLIST_KEY_StayBrowserChannel: Development
-        INFOPLIST_KEY_StayBrowserMilestone: "1.6"
-        INFOPLIST_KEY_StayBrowserCandidate: "50"
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: "1.5"
         CURRENT_PROJECT_VERSION: "5"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
