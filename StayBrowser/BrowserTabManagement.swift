@@ -9,6 +9,7 @@ extension Browser {
     func duplicateTab(_ id: UUID, background: Bool) {
         guard let i = tabRecords.firstIndex(where: { $0.id == id }) else { return }
         var r = tabRecords[i]; r.id = UUID(); r.pinned = false
+        r.scrollX = nil; r.scrollY = nil
         r.url = tabs[i].url?.absoluteString ?? savedURLs[i]
         guard BrowserStorage.validURL(r.url) else { return }
         let offset = tabs[i].scrollView.contentOffset
@@ -31,7 +32,8 @@ extension Browser {
     }
     func startupSession() -> BrowserSessionRecord {
         let session = storage.loadSession()
-        let mode = defaults.string(forKey: "startupMode") ?? "restore"
+        let savedMode = defaults.string(forKey: "startupMode") ?? "restore"
+        let mode = ["restore", "home", "pinned"].contains(savedMode) ? savedMode : "restore"
         if mode != "restore" {
             let excluded = session.tabs.filter { mode == "home" || !$0.pinned }
             if !excluded.isEmpty {
@@ -46,7 +48,7 @@ extension Browser {
             return BrowserSessionRecord(tabs: [r], selectedID: r.id)
         case "pinned":
             let pinned = session.tabs.filter { $0.pinned }
-            return BrowserSessionRecord(tabs: pinned, selectedID: pinned.first?.id)
+            return BrowserSessionRecord(tabs: pinned, selectedID: defaults.bool(forKey: "startupFirstTab") ? pinned.first?.id : (pinned.contains { $0.id == session.selectedID } ? session.selectedID : pinned.first?.id))
         default:
             if defaults.bool(forKey: "startupFirstTab") {
                 return BrowserSessionRecord(tabs: session.tabs, selectedID: session.tabs.first?.id)
