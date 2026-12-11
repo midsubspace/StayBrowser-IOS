@@ -23,6 +23,7 @@ extension Browser {
         if let point = pendingScroll.removeValue(forKey: ObjectIdentifier(webView)) { let scroll = webView.scrollView; let maxY = max(-scroll.adjustedContentInset.top, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom); let maxX = max(-scroll.adjustedContentInset.left, scroll.contentSize.width - scroll.bounds.width + scroll.adjustedContentInset.right); scroll.setContentOffset(CGPoint(x: min(maxX, max(-scroll.adjustedContentInset.left, point.x)), y: min(maxY, max(-scroll.adjustedContentInset.top, point.y))), animated: false) }
         applyWebsiteDarkMode(webView)
         applyWebsiteFont(webView)
+        finishReadingNavigation(webView)
         autoTranslate(webView)
         recordHistoryTitle(webView)
         persistSession()
