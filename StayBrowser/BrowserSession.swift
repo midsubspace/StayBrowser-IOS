@@ -19,7 +19,7 @@ extension Browser {
         defaults.set(regular.map { $0.url }, forKey: "sessionURLs")
         defaults.set(regular.firstIndex { $0.id == selectedID } ?? 0, forKey: "sessionSelected")
     }
-    @objc func saveOnBackground() { persistSession() }
+    @objc func saveOnBackground() { if !tabs.isEmpty{captureReading(current)};persistSession() }
     func recordURL(_ web: WKWebView) {
         guard let i = tabs.firstIndex(where: { $0 === web }), let url = web.url, let scheme = url.scheme, ["http", "https"].contains(scheme.lowercased()) else { return }
         if savedURLs[i] != url.absoluteString { tabRecords[i].scrollX = nil; tabRecords[i].scrollY = nil; pendingScroll.removeValue(forKey: ObjectIdentifier(web)) }
