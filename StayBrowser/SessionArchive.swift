@@ -16,6 +16,9 @@ extension Browser {
         addTab(r.url, record: r)
         archivedTabs = archivedTabs.filter { $0.id != id }
     }
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if !tabs.isEmpty, webView === current { cancelPageTranslation() }
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if let point = pendingScroll.removeValue(forKey: ObjectIdentifier(webView)) { let scroll = webView.scrollView; let maxY = max(-scroll.adjustedContentInset.top, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom); let maxX = max(-scroll.adjustedContentInset.left, scroll.contentSize.width - scroll.bounds.width + scroll.adjustedContentInset.right); scroll.setContentOffset(CGPoint(x: min(maxX, max(-scroll.adjustedContentInset.left, point.x)), y: min(maxY, max(-scroll.adjustedContentInset.top, point.y))), animated: false) }
         applyWebsiteFont(webView)
