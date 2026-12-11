@@ -5,6 +5,7 @@ extension Panel {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "Unknown"
         let build = info["CFBundleVersion"] as? String ?? "Unknown"
+        let ciBuild = info["StayBrowserCIBuild"] as? String ?? "Unavailable"
         let channel = info["StayBrowserChannel"] as? String ?? "Development"
         let milestone = info["StayBrowserMilestone"] as? String ?? "Unknown"
         let candidate = info["StayBrowserCandidate"] as? String ?? "Unknown"
