@@ -1,5 +1,5 @@
 # 1. Scope
-Effective and revised December 9, 2026 (project local date). This describes the current development candidate, not planned features.
+Effective December 9, 2026; revised December 10, 2026 for version 1.6. This describes the version 1.6, not planned features.
 # 2. Local records and purpose
 BrowserStorage.swift uses UserDefaults and JSON for bookmarks, tab groups, session records and website preference structures. BrowserSession.swift and BrowserHistory.swift store regular URLs, titles and timestamps for history and restoration. SessionArchive.swift stores excluded startup tabs. Folder metadata stores identifiers, icons and known creation dates. Navigation and device preferences support customization.
 # 3. Recovery and retention
