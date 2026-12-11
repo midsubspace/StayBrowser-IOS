@@ -42,7 +42,8 @@ extension Browser {
                     if (!document.body) return [];
                     const previous = window.__stayTranslation;
                     if (previous) { previous.nodes.forEach((n,i)=>{if(n.isConnected && n.data===previous.applied[i]) n.data=previous.originals[i];}); delete window.__stayTranslation; }
-                    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                    const story = location.hostname.endsWith("archiveofourown.org") ? document.querySelector("#workskin") : null;
+                    const walker = document.createTreeWalker(story || document.body, NodeFilter.SHOW_TEXT);
                     const nodes = []; let n;
                     while ((n = walker.nextNode()) && nodes.length < 400) {
                         const p = n.parentElement;
@@ -50,16 +51,19 @@ extension Browser {
                         nodes.push(n);
                     }
                     window.__stayTranslation = {nodes, originals:nodes.map(n=>n.data), applied:[]};
-                    return window.__stayTranslation.originals;
+                    return {texts:window.__stayTranslation.originals, language:story ? (document.querySelector("dd.language")?.textContent.trim() || "") : ""};
                     """, arguments: [:], in: nil, contentWorld: .defaultClient)
-                guard let texts = result as? [String], !texts.isEmpty else { if !automatic { translationMessage("No eligible page text found. Wait for the page to load and try again.") }; return }
+                guard let payload = result as? [String:Any], let texts = payload["texts"] as? [String], !texts.isEmpty else { if !automatic { translationMessage("No eligible page text found. Wait for the page to load and try again.") }; return }
                 let recognizer = NLLanguageRecognizer()
                 recognizer.processString(texts.joined(separator: " ").prefix(4000).description)
-                if recognizer.dominantLanguage?.rawValue == target {
+                let declared = (payload["language"] as? String ?? "").lowercased()
+                let declaredCodes = ["español":"es","spanish":"es","français":"fr","french":"fr","deutsch":"de","german":"de","english":"en","italiano":"it","português":"pt","日本語":"ja","中文":"zh","한국어":"ko"]
+                let source = declaredCodes[declared] ?? recognizer.dominantLanguage?.rawValue
+                if source == target {
                     restoreTranslation(web); if !automatic { translationMessage("Detected language already matches the target: " + target) }; return
                 }
                 guard web === current, web.url == url, translationHost == nil else { restoreTranslation(web); return }
-                let worker = PageTranslationWorker(texts: texts, target: target, source: recognizer.dominantLanguage?.rawValue) { [weak self, weak web] result in
+                let worker = PageTranslationWorker(texts: texts, target: target, source: source) { [weak self, weak web] result in
                     Task { @MainActor in
                         guard let self = self else { return }
                         self.translationHost?.willMove(toParent: nil)
