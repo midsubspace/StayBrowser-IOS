@@ -68,7 +68,7 @@ extension Panel {
         let a = UIAlertController(title: browser.historyTitles[url] ?? URL(string: url)?.host ?? url, message: url, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "Open in current tab", style: .default) { [weak self] _ in guard let s = self else { return }; s.browser.navigate(s.browser.current, url); s.dismiss(animated: true) })
         for mode in [false, true] {
-            a.addAction(UIAlertAction(title: mode ? "Open in private tab" : "Open in new normal tab", style: .default) { [weak self] _ in self?.browser.addTab(url, isPrivate: mode); self?.dismiss(animated: true) })
+            a.addAction(UIAlertAction(title: mode ? "Open in private tab" : "Open in new tab", style: .default) { [weak self] _ in guard let s = self else { return }; s.browser.addTab(url, isPrivate: mode || s.browser.currentIsPrivate); s.dismiss(animated: true) })
         }
         if browser.historyMode != "never" { a.addAction(UIAlertAction(title: "Delete entry", style: .destructive) { [weak self] _ in self?.confirmHistoryDelete(url) }) }
         a.addAction(UIAlertAction(title: "Cancel", style: .cancel)); present(a, animated: true)
