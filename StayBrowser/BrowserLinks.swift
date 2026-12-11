@@ -34,15 +34,16 @@ extension Browser {
             } } + [UIAction(title: "Copy link") { _ in UIPasteboard.general.url = url }])
         })
     }
-    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, preferences: WKWebpagePreferences, decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
+        if navigationAction.targetFrame?.isMainFrame == true { captureReading(webView);preferences.preferredContentMode=readingPrefs(webView,host:navigationAction.request.url?.host).desktop ? .desktop : .recommended }
         guard navigationAction.navigationType == .linkActivated, navigationAction.targetFrame?.isMainFrame == true,
               let url = navigationAction.request.url, BrowserStorage.validURL(url.absoluteString),
-              navigationAction.request.httpMethod == nil || navigationAction.request.httpMethod == "GET" else { decisionHandler(.allow); return }
+              navigationAction.request.httpMethod == nil || navigationAction.request.httpMethod == "GET" else { decisionHandler(.allow, preferences); return }
         let ordinary = defaults.string(forKey: "ordinaryLinkBehavior") ?? "current"
         let external = defaults.string(forKey: "externalLinkBehavior") ?? "current"
         let behavior = url.host != webView.url?.host && defaults.object(forKey: "externalLinkBehavior") != nil ? external : ordinary
-        guard behavior != "current" else { decisionHandler(.allow); return }
-        decisionHandler(.cancel); routeLink(url, source: webView, behavior: behavior)
+        guard behavior != "current" else { decisionHandler(.allow, preferences); return }
+        decisionHandler(.cancel, preferences); routeLink(url, source: webView, behavior: behavior)
     }
 }
 extension Panel {
