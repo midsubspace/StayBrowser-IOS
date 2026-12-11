@@ -26,13 +26,13 @@ struct PageTranslationWorker: View {
 
 extension Browser {
     func translatePage(_ web: WKWebView, automatic: Bool = false) {
-        guard web === current, translationHost == nil, !web.isLoading else { return }
+        guard !tabs.isEmpty, web === current, translationHost == nil, !web.isLoading else { return }
         let target = defaults.string(forKey: "translationTarget") ?? "en"
         let url = web.url
         Task { @MainActor in
             do {
                 let result = try await web.callAsyncJavaScript("""
-                    if (window.__stayTranslation) return [];
+                    if (window.__stayTranslation || !document.body) return [];
                     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
                     const nodes = []; let n;
                     while ((n = walker.nextNode()) && nodes.length < 400) {
@@ -88,7 +88,7 @@ extension Browser {
             """, completionHandler: nil)
     }
     func autoTranslate(_ web: WKWebView) {
-        guard web === current, !currentIsPrivate, let host = web.url?.host else { return }
+        guard !tabs.isEmpty, web === current, !currentIsPrivate, let host = web.url?.host else { return }
         let rules = defaults.dictionary(forKey: "translationRules") as? [String:String] ?? [:]
         if rules[host] == "never" { return }
         if rules[host] == "always" || defaults.bool(forKey: "autoTranslation") { translatePage(web, automatic: true) }
