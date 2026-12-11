@@ -219,7 +219,7 @@ extension Browser {
                     if automatic && (defaults.stringArray(forKey: "translationExcludedLanguages") ?? []).contains(language) { continue }
                     if language.split(separator: "-").first.map(String.init) != targetBase { sources[i] = language }
                 }
-                if sources.isEmpty { cancelPageTranslation(); if !automatic { translationMessage("No foreign-language text detected.") }; return }
+                if sources.isEmpty { cancelPageTranslation(); if incremental { scheduleDynamicTranslation(web) }; if !automatic { translationMessage("No foreign-language text detected.") }; return }
                 guard (web === current || (prefetch && web === translationPrefetchWeb)), web.url == url, translationToken == token else { if translationToken == token { cancelPageTranslation() }; return }
                 let order = (payload["order"] as? [Int] ?? Array(texts.indices)).filter { sources[$0] != nil }
                 let cache = PageTranslationCache.shared
@@ -240,7 +240,7 @@ extension Browser {
                         return true;
                         """, arguments: ["token":token,"index":index,"translated":translated], in:nil, contentWorld:.defaultClient)
                     guard applied as? Bool == true else { throw CancellationError() }
-                    if useCache && cached[index] == nil { cache.write(translated, key: keys[index]) }
+                    if useCache && cached[index] == nil && self?.translationToken == token { cache.write(translated, key: keys[index]) }
                 }, finish: { [weak self, weak web] result in
                     Task { @MainActor in
                         guard let self = self, self.translationToken == token else { return }
@@ -284,13 +284,13 @@ extension Browser {
         }
     }
     func scheduleDynamicTranslation(_ web: WKWebView) {
-        guard !tabs.isEmpty, defaults.bool(forKey: "translationDynamic"), !currentIsPrivate else { return }
+        guard !tabs.isEmpty, web === current, defaults.bool(forKey: "translationDynamic"), !currentIsPrivate else { return }
         let url = web.url
         Task { @MainActor [weak self, weak web] in
             try? await Task.sleep(for: .seconds(3))
-            guard let self, let web, !self.tabs.isEmpty, web === self.current, web.url == url, self.translationToken == nil else { return }
+            guard let self, let web, !self.tabs.isEmpty, web === self.current, web.url == url, self.defaults.bool(forKey: "translationDynamic"), !self.currentIsPrivate, self.translationToken == nil else { return }
             let changed = try? await web.callAsyncJavaScript("""
-                if(window.__stayTranslationDisabled) return false;
+                if(window.__stayTranslationDisabled) return null;
                 const s=window.__stayTranslation;if(!s)return false;
                 const known=new Set([...(s.prior||[]),s].flatMap(p=>p.nodes));
                 const walker=document.createTreeWalker(document.querySelector('#workskin')||document.body,NodeFilter.SHOW_TEXT);let n;
@@ -323,7 +323,7 @@ extension Panel {
         }
         if browser.defaults.object(forKey: "translationCacheEnabled") == nil { browser.defaults.set(true, forKey: "translationCacheEnabled") }
         managerToggle("Save translated text locally", key: "translationCacheEnabled")
-        stack.addArrangedSubview(button("Clear translation cache", "trash") { PageTranslationCache.shared.clear() })
+        stack.addArrangedSubview(button("Clear translation cache", "trash") { [weak self] in self?.browser.cancelPageTranslation(); PageTranslationCache.shared.clear(); self?.render() })
         let target = browser.defaults.string(forKey: "translationTarget") ?? "en"
         let picker = button("Target language: " + (Locale.current.localizedString(forLanguageCode: target) ?? target), "globe") {}
         picker.menu = UIMenu(children: ["en","es","fr","de","it","pt","ja","ko","zh","ar","ru","hi","nl","tr","pl","uk"].map { code in
