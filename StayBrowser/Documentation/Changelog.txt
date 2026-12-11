@@ -1,9 +1,9 @@
-# 1.6 | Development, build 49 candidate
+# 1.6 | Stable, build 6 | December 10, 2026
 
-Candidate 51: integration fixes for startup selection, invalid homepage fallback, scroll metadata, managed-link Ask dismissal, private history-link inheritance, iPad sharing anchor and expanded storage regression tests. Stable release pending verification.
+Candidate 51: integration fixes for startup selection, invalid homepage fallback, scroll metadata, managed-link Ask dismissal, private history-link inheritance, iPad sharing anchor and expanded storage regression tests. Integration candidate accepted; CI run 52 passed.
 
-Candidate 50.1: grouped settings, Quick Controls customization in Settings, explicit Info.plist metadata, compact bookmark/history rows and bookmark drag scrolling refinements. Device verification pending.
-Bundle version remains 1.5 (5) until stable integration. Development milestones below are not separate public releases.
+Candidate 50.1: grouped settings, Quick Controls customization in Settings, explicit Info.plist metadata, compact bookmark/history rows and bookmark drag scrolling refinements. User accepted candidate 50.1.
+Stable bundle version is 1.6 (6). Development milestones below are not separate public releases.
 ## Stages 1–4
 Dedicated tab manager, persistent groups and icons, pin protection, separate private tabs and independent search engines.
 ## Stages 4.5–5
@@ -15,9 +15,9 @@ Live search, keyboard handling, compact main menu, startup archive, optional scr
 ## Stage 10.5
 Unified bookmark editor, folder picker, sorting, organization menus, folder metadata, tree and layout controls, drag reordering and search scope. Builds 47–48; commit dcc05aa. User accepted build 48.
 ## Stage 10.6
-Offline documentation, searchable sections and improved About information. Build 49 candidate; acceptance pending.
+Offline documentation, searchable sections and improved About information. Build 49 accepted.
 ## Stage 10.7 and 11
-Settings refinements and integration remain pending.
+Settings refinements and integration accepted. Deferred features and limitations are listed in Known issues.
 # 1.5 | Build 5
 Version configuration committed December 9, 2026 (repository author local date), 8109d87. Stable acceptance recorded in project discussions; exact distribution date not verified.
 Configurable toolbar buttons, tap and hold actions, top/bottom placement, appearance, fullscreen scroll hiding, floating navigation, gestures, device controls and Quick Controls.
