@@ -34,7 +34,7 @@ jobs:
         run: |
           plist="build/Build/Products/Release-iphoneos/StayBrowser.app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.6"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "50.1"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "51"
           test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Development"
           for doc in Changelog PlannedFeatures PrivacyPolicy DataCollectionPolicy TermsOfUse KnownIssues Acknowledgments; do
             test -s "build/Build/Products/Release-iphoneos/StayBrowser.app/Documentation/$doc.txt"
