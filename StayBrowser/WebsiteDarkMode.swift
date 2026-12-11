@@ -10,7 +10,7 @@ extension Browser {
     func applyWebsiteDarkMode(_ web: WKWebView) {
         let settings=appearanceSettings(web)
         let systemDark=websiteSystemStyle == .dark
-        web.overrideUserInterfaceStyle = settings.mode == .nativeDark ? .dark : settings.mode == .automatic ? (systemDark ? .dark : .light) : (systemDark ? .dark : .light)
+        web.overrideUserInterfaceStyle = settings.mode == .nativeDark ? .dark : (systemDark ? .dark : .light)
         let nativeCSS=settings.css(systemDark:systemDark,nativeSupported:true)
         let forcedCSS=settings.css(systemDark:systemDark,nativeSupported:false)
         web.callAsyncJavaScript("""
@@ -56,7 +56,8 @@ extension Panel {
         let value=privateMode ? browser.appearanceSettings(browser.current) : local ? store.effective(host:host) : store.global
         let update: ((inout WebsiteDarkSettings)->Void)->Void = { [weak browser = self.browser] change in
             guard let browser else { return }
-            if privateMode, !browser.tabs.isEmpty, browser.currentIsPrivate {
+            if privateMode {
+                guard !browser.tabs.isEmpty, browser.currentIsPrivate else { return }
                 var setting=browser.appearanceSettings(browser.current); change(&setting); guard setting.valid else {return}
                 browser.privateAppearance[ObjectIdentifier(browser.current)]=setting;browser.applyWebsiteDarkMode(browser.current);return
             }
