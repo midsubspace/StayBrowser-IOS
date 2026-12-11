@@ -1,7 +1,7 @@
 # 1.6 | In development
 Completed and accepted: foundation, configurable navigation, tab management and advanced bookmark management.
-In development: About and documentation.
-Planned: remaining settings refinements, integration and stable release.
+Accepted: About, documentation and settings refinements through candidate 50.1.
+In development: integration candidate 51; stable release pending acceptance.
 # 1.7 | Planned — Reading and browsing
 Automatic scrolling: adjustable hands-free scrolling.
 Scroll restoration: improve restoration across dynamic pages.
@@ -20,6 +20,6 @@ Per-site settings; custom CSS and JavaScript; content and ad blocking; user agen
 # 2.1 | Planned — Reading and files
 Reader mode; downloads and file handling; accessibility and additional reading tools.
 # Deferred and under consideration
-Silent mode and Focus controls are deferred because of platform restrictions. Additional automation and provider choices are under consideration, not commitments.
+Silent mode and Focus controls are deferred because of platform restrictions. Actual website favicons and group-selector hover drop behavior are deferred. Additional automation and provider choices are under consideration, not commitments.
 # Roadmap policy
 Plans are not release promises. Features can change based on platform support, testing and user approval.
