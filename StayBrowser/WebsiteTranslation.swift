@@ -10,10 +10,16 @@ import CryptoKit
     static let shared = PageTranslationCache()
     private let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("StayTranslation", isDirectory: true)
     private func file(_ key: String) -> URL { folder.appendingPathComponent(SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()) }
-    func read(_ key: String) -> String? { try? String(contentsOf: file(key), encoding: .utf8) }
+    func read(_ key: String) -> String? {
+        let url=file(key)
+        let days=UserDefaults.standard.integer(forKey:"translationCacheDays")
+        if days > 0, let date=try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate, Date().timeIntervalSince(date) > Double(days)*86400 { try? FileManager.default.removeItem(at:url); return nil }
+        return try? String(contentsOf:url,encoding:.utf8)
+    }
     func write(_ value: String, key: String) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? Data(value.utf8).write(to: file(key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        trim()
     }
     func trim() {
         let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
