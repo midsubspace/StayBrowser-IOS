@@ -32,10 +32,18 @@ extension Panel {
             heading("Settings")
             stack.addArrangedSubview(button("Back to menu", "chevron.left") { [weak self] in self?.settingsOnly = false; self?.render() })
             if !settingsQuery.isEmpty { renderSettingMatches(); return }
-            for (title, icon) in [("General", "house"), ("Search engines", "magnifyingglass"), ("Tab manager", "square.on.square"), ("Startup and sessions", "arrow.up.right.square"), ("Link behavior", "link"), ("Bookmark manager", "bookmark"), ("Appearance", "paintbrush"), ("Toolbar appearance", "slider.horizontal.3"), ("Full screen", "arrow.up.left.and.arrow.down.right"), ("Gestures", "hand.tap"), ("Navigation bar", "rectangle.bottomthird.inset.filled"), ("Device controls", "sun.max"), ("History", "clock"), ("About Stay Browser", "info.circle")] {
-                let keywords = ["General":"homepage", "Tab manager":"pin group drag grid list scroll", "Bookmark manager":"folder sort drag favorite", "Startup and sessions":"restore recovery scroll archive", "Link behavior":"popup external private background long press", "About Stay Browser":"changelog privacy data collection terms roadmap known issues developer version", "History":"retention delete", "Full screen":"scroll floating hide", "Device controls":"brightness volume flashlight orientation"]
-                if !settingsQuery.isEmpty && !(title + " " + (keywords[title] ?? "")).localizedCaseInsensitiveContains(settingsQuery) { continue }
-                stack.addArrangedSubview(button(title, icon) { [weak self] in self?.settingsCategory = title; self?.render() })
+            let sections: [(String, [(String,String)])] = [
+                ("Browsing", [("General","house"),("Search engines","magnifyingglass"),("Startup and sessions","arrow.up.right.square"),("Link behavior","link")]),
+                ("Managers", [("Tab manager","square.on.square"),("Bookmark manager","bookmark"),("History","clock")]),
+                ("Interface", [("Appearance","paintbrush"),("Navigation bar","rectangle.bottomthird.inset.filled"),("Toolbar appearance","slider.horizontal.3"),("Full screen","arrow.up.left.and.arrow.down.right")]),
+                ("Controls", [("Gestures","hand.tap"),("Device controls","sun.max"),("Quick controls","switch.2")]),
+                ("Information", [("About Stay Browser","info.circle")])
+            ]
+            for (section, items) in sections {
+                heading(section)
+                for (title, icon) in items {
+                    stack.addArrangedSubview(button(title, icon) { [weak self] in self?.settingsCategory = title; self?.render() })
+                }
             }
             return
         }
