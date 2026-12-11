@@ -1,3 +1,5 @@
+# 1.7 | Development candidate 1.7-1
+Stage 1: Custom website fonts, offline OpenDyslexic regular/bold/italic/bold italic, global and hostname overrides, font size, weight, line height and spacing. Device verification pending.
 # 1.6 | Stable, build 6 | December 10, 2026
 
 Candidate 51: integration fixes for startup selection, invalid homepage fallback, scroll metadata, managed-link Ask dismissal, private history-link inheritance, iPad sharing anchor and expanded storage regression tests. Integration candidate accepted; CI run 52 passed.
