@@ -21,7 +21,7 @@ targets:
         UILaunchScreen: {}
         StayBrowserChannel: Development
         StayBrowserMilestone: "1.6"
-        StayBrowserCandidate: "50.1"
+        StayBrowserCandidate: "51"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.midsubspace.staybrowser
