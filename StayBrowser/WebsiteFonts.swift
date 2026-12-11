@@ -23,7 +23,7 @@ extension Browser {
             }
             """, arguments: ["css": css], in: nil, in: .defaultClient, completionHandler: nil)
     }
-    func refreshWebsiteFonts() { for web in tabs { applyWebsiteFont(web) } }
+    func refreshWebsiteFonts() { for web in tabs { applyWebsiteFont(web);applyReadingSize(web) } }
 }
 
 extension Panel {
