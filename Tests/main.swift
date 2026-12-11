@@ -142,3 +142,18 @@ var darkStore=WebsiteDarkStore();darkStore.sites["example.org"]=dark;darkStore.s
 check(WebsiteDarkStore.load(defaults).effective(host:"EXAMPLE.ORG").mode == .automatic,"site appearance persists")
 check(WebsiteDarkStore.load(defaults).effective(host:"other.org").mode == .original,"global appearance unchanged")
 check(!WebsiteDarkSettings.validColor("#oops"),"invalid color rejected")
+
+for mode in WebsiteAppearanceMode.allCases {
+    var fixture=WebsiteDarkSettings();fixture.mode=mode
+    check(fixture.valid,"valid appearance mode "+mode.rawValue)
+    if mode != .original {check(!fixture.css(systemDark:true,nativeSupported:false).isEmpty,"appearance CSS "+mode.rawValue)}
+}
+var mediaFixture=WebsiteDarkSettings();mediaFixture.mode = .forcedDark
+check(!mediaFixture.css(systemDark:true,nativeSupported:false).contains("filter:"),"default media filters untouched")
+mediaFixture.imageDimming=30
+check(mediaFixture.css(systemDark:true,nativeSupported:false).contains("brightness(70%)"),"media dimming")
+mediaFixture.imageDimming=81
+check(!mediaFixture.valid && mediaFixture.css(systemDark:true,nativeSupported:false).isEmpty,"invalid dimming rejected")
+var darkNavigation=NavigationConfiguration.standard();darkNavigation.buttons.append(.init(button:.darkMode,tap:.darkMode,hold:.darkSettings))
+check(darkNavigation.save(defaults),"dark navigation saves")
+check(NavigationConfiguration.load(defaults).binding(.darkMode).hold == .darkSettings,"dark hold persists")
