@@ -59,6 +59,7 @@ extension Panel {
             heading("Layout preferences")
             managerToggle("Compact list", key: "compactMarkList")
             managerToggle("Expanded header", key: "expandedMarkHeader")
+            managerToggle("Bookmark drag haptics", key: "markDragHaptics")
         case "Startup and links", "Startup and sessions":
             renderStartupLinks()
         case "Tab manager":
@@ -99,10 +100,15 @@ extension Panel {
                 a.addAction(UIAlertAction(title: "Reset", style: .destructive) { _ in s.browser.resetNavigationConfiguration(); s.render() })
                 s.present(a, animated: true)
             })
+        case "Quick controls":
+            aboutText("Choose which controls appear in the Quick Controls panel and their order.")
+            renderQuickEditor()
         case "Device controls":
             renderDeviceControls()
         case "History":
             renderHistoryAppearance()
+            managerToggle("Compact history rows", key: "compactHistoryRows")
+            managerToggle("Expanded history header", key: "expandedHistoryHeader")
             heading("History retention")
             for (mode, label) in [("manual", "Manual deletion only"), ("never", "Never delete"), ("auto", "Automatic deletion")] {
                 stack.addArrangedSubview(button(label, browser.historyMode == mode ? "checkmark.circle.fill" : "circle") { [weak self] in guard let s = self else { return }; s.browser.defaults.set(mode, forKey: "historyMode"); s.browser.pruneHistory(); s.render() })
@@ -167,7 +173,7 @@ extension Panel {
         }
         stack.addArrangedSubview(button("Reset bookmark appearance", "arrow.counterclockwise") { [weak self] in
             guard let s = self else { return }
-            for key in ["markFont", "markSpacing", "markShade", "markIcon", "markDomains", "markCounts", "markContrast", "markLayout", "compactMarkList", "expandedMarkHeader", "folderPickerLayout", "markSearchLocal"] { s.browser.defaults.removeObject(forKey: key) }
+            for key in ["markFont", "markSpacing", "markShade", "markIcon", "markDomains", "markCounts", "markContrast", "markLayout", "compactMarkList", "expandedMarkHeader", "folderPickerLayout", "markSearchLocal", "markDragHaptics"] { s.browser.defaults.removeObject(forKey: key) }
             s.render()
         })
     }
@@ -189,7 +195,7 @@ extension Panel {
         stack.addArrangedSubview(button(contrast ? "High contrast: On" : "High contrast: Off", "circle.lefthalf.filled") { [weak self] in self?.browser.defaults.set(!contrast, forKey: "historyContrast"); self?.render() })
         stack.addArrangedSubview(button("Reset history appearance", "arrow.counterclockwise") { [weak self] in
             guard let s = self else { return }
-            for key in ["historyFont", "historySpacing", "historyShade", "historyContrast"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
+            for key in ["historyFont", "historySpacing", "historyShade", "historyContrast", "compactHistoryRows", "expandedHistoryHeader"] { s.browser.defaults.removeObject(forKey: key) }; s.render()
         })
     }
 }
