@@ -4,9 +4,10 @@ import AVFoundation
 
 extension Panel {
     static var quickDefaults: [String] { ["status","brightness","presets","volume","awake","torch","orientation","toolbar","statusbar","refresh","home","newtab","save","history"] }
+    static var quickAvailable: [String] { quickDefaults + ["translate","originalText","translateSelection","cancelTranslation"] }
     var quickItems: [String] {
         let saved = browser.defaults.stringArray(forKey: "quickItems") ?? Self.quickDefaults
-        return saved.filter { Self.quickDefaults.contains($0) }
+        return saved.filter { Self.quickAvailable.contains($0) }
     }
     func quickTitle(_ key: String) -> String {
         ["status":"Device status","brightness":"Brightness","presets":"Brightness presets","volume":"Media volume","awake":"Keep awake","torch":"Flashlight","orientation":"Orientation","toolbar":"Toolbar visibility","statusbar":"Status bar"][key] ?? NavigationAction(rawValue: key)?.title ?? key
@@ -106,7 +107,7 @@ extension Panel {
                 a.addAction(UIAlertAction(title: "Cancel", style: .cancel)); s.present(a, animated: true)
             })
         }
-        for key in Self.quickDefaults where !items.contains(key) {
+        for key in Self.quickAvailable where !items.contains(key) {
             stack.addArrangedSubview(button("Add " + quickTitle(key),"plus") { [weak self] in self?.saveQuick(items + [key]) })
         }
         stack.addArrangedSubview(button("Reset quick controls","arrow.counterclockwise") { [weak self] in self?.saveQuick(Self.quickDefaults) })
