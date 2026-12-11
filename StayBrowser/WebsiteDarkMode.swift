@@ -2,10 +2,15 @@ import UIKit
 import WebKit
 
 extension Browser {
+    var websiteSystemStyle: UIUserInterfaceStyle { view.window?.windowScene?.traitCollection.userInterfaceStyle ?? UIScreen.main.traitCollection.userInterfaceStyle }
+    @objc func refreshWebsiteAppearanceOnActivation() { lastWebsiteSystemStyle = websiteSystemStyle; refreshWebsiteDarkMode() }
+    func appearanceSettings(_ web: WKWebView) -> WebsiteDarkSettings {
+        privateAppearance[ObjectIdentifier(web)] ?? WebsiteDarkStore.load(defaults).effective(host:web.url?.host)
+    }
     func applyWebsiteDarkMode(_ web: WKWebView) {
-        let settings=WebsiteDarkStore.load(defaults).effective(host:web.url?.host)
-        let systemDark=(view.window?.windowScene?.traitCollection.userInterfaceStyle ?? UIScreen.main.traitCollection.userInterfaceStyle) == .dark
-        web.overrideUserInterfaceStyle = settings.mode == .nativeDark ? .dark : settings.mode == .automatic ? (systemDark ? .dark : .light) : .unspecified
+        let settings=appearanceSettings(web)
+        let systemDark=websiteSystemStyle == .dark
+        web.overrideUserInterfaceStyle = settings.mode == .nativeDark ? .dark : settings.mode == .automatic ? (systemDark ? .dark : .light) : (systemDark ? .dark : .light)
         let nativeCSS=settings.css(systemDark:systemDark,nativeSupported:true)
         let forcedCSS=settings.css(systemDark:systemDark,nativeSupported:false)
         web.callAsyncJavaScript("""
@@ -28,7 +33,10 @@ extension Browser {
     func refreshWebsiteDarkMode() { for web in tabs { applyWebsiteDarkMode(web) } }
     func toggleWebsiteDarkMode() {
         guard !tabs.isEmpty else { return }
-        guard !currentIsPrivate else { return }
+        if currentIsPrivate {
+            var value=appearanceSettings(current); value.mode=value.mode == .original ? .forcedDark : .original
+            privateAppearance[ObjectIdentifier(current)]=value; applyWebsiteDarkMode(current); return
+        }
         var store=WebsiteDarkStore.load(defaults)
         if !currentIsPrivate, let host=current.url?.host?.lowercased() {
             var value=store.effective(host:host); value.mode=value.mode == .original ? .forcedDark : .original; store.sites[host]=value
@@ -45,9 +53,13 @@ extension Panel {
         let privateMode = !browser.tabs.isEmpty && browser.currentIsPrivate
         let local=darkSiteScope && host != nil && !privateMode
         let store=WebsiteDarkStore.load(browser.defaults)
-        let value=local ? store.effective(host:host) : store.global
+        let value=privateMode ? browser.appearanceSettings(browser.current) : local ? store.effective(host:host) : store.global
         let update: ((inout WebsiteDarkSettings)->Void)->Void = { [weak browser = self.browser] change in
             guard let browser else { return }
+            if privateMode, !browser.tabs.isEmpty, browser.currentIsPrivate {
+                var setting=browser.appearanceSettings(browser.current); change(&setting); guard setting.valid else {return}
+                browser.privateAppearance[ObjectIdentifier(browser.current)]=setting;browser.applyWebsiteDarkMode(browser.current);return
+            }
             var next=WebsiteDarkStore.load(browser.defaults)
             var setting=local ? next.effective(host:host) : next.global
             change(&setting); guard setting.valid else { return }
@@ -55,7 +67,7 @@ extension Panel {
             next.save(browser.defaults); browser.refreshWebsiteDarkMode()
         }
         aboutText("Change website appearance without reloading. Native dark depends on website support. Forced colors may affect complex layouts; use Original to remove the injected styling. Private tabs do not save new site rules.")
-        stack.addArrangedSubview(button("Scope: " + (local ? host ?? "" : "All websites"),"globe") { [weak self] in
+        stack.addArrangedSubview(button("Scope: " + (privateMode ? "Private tab (temporary)" : local ? host ?? "" : "All websites"),"globe") { [weak self] in
             guard let self,host != nil,!privateMode else { return }; self.darkSiteScope.toggle();self.render()
         })
         let picker=button("Website appearance: "+value.mode.title,"moon") {}
@@ -90,8 +102,8 @@ extension Panel {
             slider.addAction(UIAction{[weak slider,weak self] _ in guard let slider else{return};update{change(&$0,Int(slider.value.rounded()))};self?.render()},for:[.touchUpInside,.touchUpOutside,.touchCancel])
             stack.addArrangedSubview(slider)
         }
-        stack.addArrangedSubview(button(local ? "Use global appearance" : "Reset global website appearance","arrow.counterclockwise"){[weak self] in
-            guard let self else{return};var next=WebsiteDarkStore.load(self.browser.defaults)
+        stack.addArrangedSubview(button(privateMode ? "Reset temporary appearance" : local ? "Use global appearance" : "Reset global website appearance","arrow.counterclockwise"){[weak self] in
+            guard let self else{return};if privateMode, !self.browser.tabs.isEmpty { self.browser.privateAppearance.removeValue(forKey:ObjectIdentifier(self.browser.current));self.browser.applyWebsiteDarkMode(self.browser.current);self.render();return };var next=WebsiteDarkStore.load(self.browser.defaults)
             if local,let host {next.sites.removeValue(forKey:host)}else{next.global=WebsiteDarkSettings()}
             next.save(self.browser.defaults);self.browser.refreshWebsiteDarkMode();self.render()
         })
