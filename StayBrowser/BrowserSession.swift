@@ -22,6 +22,7 @@ extension Browser {
     @objc func saveOnBackground() { persistSession() }
     func recordURL(_ web: WKWebView) {
         guard let i = tabs.firstIndex(where: { $0 === web }), let url = web.url, let scheme = url.scheme, ["http", "https"].contains(scheme.lowercased()) else { return }
+        if savedURLs[i] != url.absoluteString { tabRecords[i].scrollX = nil; tabRecords[i].scrollY = nil; pendingScroll.removeValue(forKey: ObjectIdentifier(web)) }
         savedURLs[i] = url.absoluteString
         if !restoring && !privateTabIDs.contains(tabRecords[i].id) {
             var history = defaults.stringArray(forKey: "history") ?? []
