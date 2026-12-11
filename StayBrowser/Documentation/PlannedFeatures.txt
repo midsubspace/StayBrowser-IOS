@@ -27,3 +27,5 @@ Reader mode; downloads and file handling; accessibility and additional reading t
 Silent mode and Focus controls are deferred because of platform restrictions. Actual website favicons and group-selector hover drop behavior are deferred. Additional automation and provider choices are under consideration, not commitments.
 # Roadmap policy
 Plans are not release promises. Features can change based on platform support, testing and user approval.
+# Current 1.7 stage order (supersedes earlier numbering)
+1 Fonts; 2 Translation; 3 Dark mode (3.1–3.7 accepted in GitHub build 68, 3.8 integration candidate 69); 4 Scroll restoration; 5 Auto-scroll; 6 Scaling and zoom; 7 Desktop mode; 8 Find; 9 Pull refresh; 10 Controls; 11 Integration; 12 Stable release.
