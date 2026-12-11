@@ -33,41 +33,65 @@ struct PageTranslationWorker: View {
     let cached: [Int: String]
     let order: [Int]
     let target: String
-    let source: String?
+    let sources: [Int: String]
     let apply: (Int, String) async throws -> Void
     let finish: (Result<Int, Error>) -> Void
     @State private var completed = 0
+    @State private var cursor = 0
+    @State private var preparedSource: String?
     @State private var configuration: TranslationSession.Configuration?
     var body: some View {
         HStack(spacing: 8) {
             ProgressView()
-            Text("Translating \(completed)/\(texts.count)").font(.caption)
+            Text("Translating \(completed)/\(order.count)").font(.caption)
         }.padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.regularMaterial)
             .translationTask(configuration) { session in
                 do {
-                    var count = 0
-                    for index in order {
-                        if let value = cached[index] { try await apply(index, value); count += 1; completed = count }
-                    }
-                    let requests = order.filter { cached[$0] == nil }.map { TranslationSession.Request(sourceText: texts[$0], clientIdentifier: String($0)) }
-                    if !requests.isEmpty { try await session.prepareTranslation() }
-                    for start in stride(from: 0, to: requests.count, by: 12) {
+                    while cursor < order.count {
                         try Task.checkCancellation()
-                        let batch = Array(requests[start..<min(start + 12, requests.count)])
-                        for try await response in session.translate(batch: batch) {
+                        let index = order[cursor]
+                        if let value = cached[index] {
+                            try await apply(index, value)
+                            cursor += 1; completed = cursor
+                            continue
+                        }
+                        let language = sources[index] ?? "und"
+                        if preparedSource != language {
+                            preparedSource = language
+                            configuration = .init(source: language == "und" ? nil : Locale.Language(identifier: language), target: Locale.Language(identifier: target))
+                            return
+                        }
+                        try await session.prepareTranslation()
+                        // Single visible segment first; subsequent contiguous same-language segments in small batches.
+                        var indices = [index]
+                        let limit = cursor == 0 ? 1 : 6
+                        while indices.count < limit && cursor + indices.count < order.count {
+                            let next = order[cursor + indices.count]
+                            guard cached[next] == nil, (sources[next] ?? "und") == language else { break }
+                            indices.append(next)
+                        }
+                        let requests = indices.map { TranslationSession.Request(sourceText: texts[$0], clientIdentifier: String($0)) }
+                        var results: [Int:String] = [:]
+                        for try await response in session.translate(batch: requests) {
                             try Task.checkCancellation()
-                            guard let index = Int(response.clientIdentifier ?? "") else { continue }
-                            try await apply(index, response.targetText)
-                            count += 1
-                            completed = count
+                            if let i = Int(response.clientIdentifier ?? "") { results[i] = response.targetText }
+                        }
+                        for i in indices {
+                            guard let value = results[i] else { throw NSError(domain: "StayTranslation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing translation response"]) }
+                            try await apply(i, value)
+                            cursor += 1; completed = cursor
                         }
                     }
-                    finish(.success(count))
-                } catch { finish(.failure(error)) }
+                    finish(.success(cursor))
+                } catch { if !Task.isCancelled { finish(.failure(error)) } }
             }
-            .onAppear { configuration = .init(source: source.map { Locale.Language(identifier: $0) }, target: Locale.Language(identifier: target)) }
+            .onAppear {
+                let language = order.first(where: { cached[$0] == nil }).flatMap { sources[$0] } ?? "und"
+                preparedSource = language
+                configuration = .init(source: language == "und" ? nil : Locale.Language(identifier: language), target: Locale.Language(identifier: target))
+            }
     }
 }
 
@@ -89,20 +113,32 @@ extension Browser {
         Task { @MainActor in
             do {
                 let result = try await web.callAsyncJavaScript("""
-                    if (!document.body) return [];
+                    if (!document.body) return {texts:[],order:[]};
                     const previous = window.__stayTranslation;
                     if (previous) { previous.nodes.forEach((n,i)=>{if(n.isConnected && n.data===previous.applied[i]) n.data=previous.originals[i];}); delete window.__stayTranslation; }
                     const story = location.hostname.endsWith("archiveofourown.org") ? document.querySelector("#workskin") : null;
                     const walker = document.createTreeWalker(story || document.body, NodeFilter.SHOW_TEXT);
                     const nodes = []; let n;
-                    while ((n = walker.nextNode()) && nodes.length < 400) {
+                    while ((n = walker.nextNode())) {
                         const p = n.parentElement;
-                        if (!p || p.closest('script,style,noscript,textarea,input,select,button,code,pre,[contenteditable],[translate=no],[hidden],[aria-hidden=true]') || !n.data.trim() || n.data.trim().length < 3 || n.data.length > 5000 || !p.getClientRects().length) continue;
+                        if (!p || p.closest('script,style,noscript,textarea,input,select,button,code,pre,[contenteditable],[translate=no],[hidden],[aria-hidden=true]') || !n.data.trim() || n.data.trim().length < 3 || !p.getClientRects().length) continue;
                         nodes.push(n);
                     }
-                    window.__stayTranslation = {token,nodes, originals:nodes.map(n=>n.data), applied:[]};
-                    const order = nodes.map((n,i)=>{const r=n.parentElement.getBoundingClientRect();return {i,d:r.bottom<0 ? -r.bottom+innerHeight : r.top>innerHeight ? r.top-innerHeight : 0};}).sort((a,b)=>a.d-b.d || a.i-b.i).map(x=>x.i);
-                    return {order,texts:window.__stayTranslation.originals, language:story ? (document.querySelector("dd.language")?.textContent.trim() || "") : ""};
+                    const originals=nodes.map(n=>n.data), segments=[], owners=[], distances=[];
+                    const viewport=window.visualViewport;
+                    const top=viewport ? viewport.offsetTop : 0, bottom=top+(viewport ? viewport.height : innerHeight);
+                    nodes.forEach((n,i)=>{
+                        let offset=0;
+                        for(const part of n.data.match(/[\\s\\S]{1,4000}/gu)||[]){
+                            const range=document.createRange();range.setStart(n,offset);range.setEnd(n,offset+part.length);offset+=part.length;
+                            const rects=Array.from(range.getClientRects());
+                            const d=Math.min(...rects.map(r=>r.bottom<top ? top-r.bottom : r.top>bottom ? r.top-bottom : 0));
+                            segments.push(part);owners.push(i);distances.push(Number.isFinite(d)?d:1e9);
+                        }
+                    });
+                    window.__stayTranslation = {token,nodes,originals,applied:[],segments,owners,translated:[]};
+                    const order=segments.map((_,i)=>i).sort((a,b)=>distances[a]-distances[b]||a-b);
+                    return {order,texts:segments, language:story ? (document.querySelector("dd.language")?.textContent.trim() || "") : ""};
                     """, arguments: ["token": token], in: nil, contentWorld: .defaultClient)
                 guard translationToken == token else { return }
                 guard let payload = result as? [String:Any], let texts = payload["texts"] as? [String], !texts.isEmpty else { cancelPageTranslation(); if !automatic { translationMessage("No eligible page text found. Wait for the page to load and try again.") }; return }
@@ -111,22 +147,35 @@ extension Browser {
                 let declared = (payload["language"] as? String ?? "").lowercased()
                 let declaredCodes = ["español":"es","spanish":"es","français":"fr","french":"fr","deutsch":"de","german":"de","english":"en","italiano":"it","português":"pt","日本語":"ja","中文":"zh","한국어":"ko"]
                 let source = declaredCodes[declared] ?? recognizer.dominantLanguage?.rawValue
-                if source == target {
-                    restoreTranslation(web); if !automatic { translationMessage("Detected language already matches the target: " + target) }; return
+                var sources: [Int:String] = [:]
+                let targetBase = target.split(separator: "-").first.map(String.init) ?? target
+                for i in texts.indices {
+                    let sample = texts[i].trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard sample.rangeOfCharacter(from: .letters) != nil else { continue }
+                    let local = NLLanguageRecognizer()
+                    local.processString(String(sample.prefix(4000)))
+                    let best = local.languageHypotheses(withMaximum: 1).first
+                    let detected = (sample.count >= 20 && (best?.value ?? 0) >= 0.65) ? best?.key.rawValue : source
+                    let language = detected ?? "und"
+                    if language.split(separator: "-").first.map(String.init) != targetBase { sources[i] = language }
                 }
+                if sources.isEmpty { restoreTranslation(web); if !automatic { translationMessage("No foreign-language text detected.") }; return }
                 guard web === current, web.url == url, translationToken == token else { if translationToken == token { cancelPageTranslation() }; return }
-                let order = payload["order"] as? [Int] ?? Array(texts.indices)
+                let order = (payload["order"] as? [Int] ?? Array(texts.indices)).filter { sources[$0] != nil }
                 let cache = PageTranslationCache.shared
-                let keys = texts.map { (url?.absoluteString ?? "") + "\u{1F}" + (source ?? "auto") + "\u{1F}" + target + "\u{1F}" + $0 }
+                let keys = texts.enumerated().map { (url?.absoluteString ?? "") + "\u{1F}" + (sources[$0.offset] ?? "auto") + "\u{1F}" + target + "\u{1F}" + $0.element }
                 var cached: [Int:String] = [:]
-                if useCache { cache.trim(); for i in texts.indices { cached[i] = cache.read(keys[i]) } }
-                let worker = PageTranslationWorker(texts: texts, cached: cached, order: order, target: target, source: source, apply: { [weak self, weak web] index, translated in
+                if useCache { cache.trim(); for i in order { cached[i] = cache.read(keys[i]) } }
+                let worker = PageTranslationWorker(texts: texts, cached: cached, order: order, target: target, sources: sources, apply: { [weak self, weak web] index, translated in
                     guard self?.translationToken == token, let web = web, web.url == url else { throw CancellationError() }
                     let applied = try await web.callAsyncJavaScript("""
                         const s=window.__stayTranslation;
                         if(!s || s.token !== token) return false;
-                        const n=s.nodes[index];
-                        if(n && n.isConnected && n.data===s.originals[index]) {n.data=translated;s.applied[index]=translated;}
+                        const owner=s.owners[index], n=s.nodes[owner];
+                        if(!n || !n.isConnected || (n.data!==s.originals[owner] && n.data!==s.applied[owner])) return false;
+                        s.translated[index]=translated;
+                        n.data=s.segments.map((part,i)=>s.owners[i]===owner?(s.translated[i]??part):"").join("");
+                        s.applied[owner]=n.data;
                         return true;
                         """, arguments: ["token":token,"index":index,"translated":translated], in:nil, contentWorld:.defaultClient)
                     guard applied as? Bool == true else { throw CancellationError() }
@@ -162,10 +211,15 @@ extension Browser {
     }
     func restoreTranslation(_ web: WKWebView) {
         cancelPageTranslation()
-        web.evaluateJavaScript("""
-            const s=window.__stayTranslation;
-            if(s){s.nodes.forEach((n,i)=>{if(n.isConnected && n.data===s.applied[i]) n.data=s.originals[i];});delete window.__stayTranslation;}
-            """, in: nil, in: .defaultClient, completionHandler: nil)
+        Task { @MainActor in
+            do {
+                _ = try await web.callAsyncJavaScript("""
+                    const s=window.__stayTranslation;
+                    if(s){s.nodes.forEach((n,i)=>{if(n.isConnected && n.data===s.applied[i]) n.data=s.originals[i];});delete window.__stayTranslation;}
+                    return true;
+                    """, arguments: [:], in: nil, contentWorld: .defaultClient)
+            } catch { translationMessage("Unable to restore original text: " + error.localizedDescription) }
+        }
     }
     func autoTranslate(_ web: WKWebView) {
         guard !tabs.isEmpty, web === current, !currentIsPrivate, let host = web.url?.host else { return }
@@ -177,7 +231,7 @@ extension Browser {
 
 extension Panel {
     func renderTranslationSettings() {
-        aboutText("Apple on-device translation. Language downloads may be required. Automatic translation is disabled in private tabs. Initial candidate translates up to 400 text nodes in the main document.")
+        aboutText("Apple on-device translation. Language downloads may be required. Automatic translation is disabled in private tabs. Translation prioritizes visible text and processes long pages in small batches.")
         managerToggle("Automatic translation", key: "autoTranslation")
         if browser.defaults.object(forKey: "translationCacheEnabled") == nil { browser.defaults.set(true, forKey: "translationCacheEnabled") }
         managerToggle("Save translated text locally", key: "translationCacheEnabled")
