@@ -1,5 +1,7 @@
 # 1.6 | Development, build 49 candidate
 
+Candidate 51: integration fixes for startup selection, invalid homepage fallback, scroll metadata, managed-link Ask dismissal, private history-link inheritance, iPad sharing anchor and expanded storage regression tests. Stable release pending verification.
+
 Candidate 50.1: grouped settings, Quick Controls customization in Settings, explicit Info.plist metadata, compact bookmark/history rows and bookmark drag scrolling refinements. Device verification pending.
 Bundle version remains 1.5 (5) until stable integration. Development milestones below are not separate public releases.
 ## Stages 1–4
