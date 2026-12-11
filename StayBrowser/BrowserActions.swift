@@ -98,6 +98,10 @@ extension Browser {
             panel.quickOnly = true
             panel.modalPresentationStyle = .fullScreen
             present(panel, animated: true)
+        case .translate: translatePage(current)
+        case .originalText: restoreTranslation(current)
+        case .translateSelection: translatePage(current, selectionOnly: true)
+        case .cancelTranslation: cancelPageTranslation()
         case .none: break
         case .brightness:
             let panel = Panel(browser: self)
