@@ -94,3 +94,20 @@ check(SearchPreferences.validTemplate("https://example.com/?q={query}"), "valid 
 check(!SearchPreferences.validTemplate("http://example.com/?q={query}"), "reject insecure custom search")
 storage.defaults.set("bing", forKey: searchPrefs.key(false))
 check(searchPrefs.engine(false) == .bing && searchPrefs.engine(true) == .duckduckgo, "independent engines")
+
+var detailed = BrowserTabRecord(url: "https://example.org/reading", title: "Reading", customName: "My reading", scrollX: 12, scrollY: 420, pinned: true, groupID: group.id)
+let privateDetailed = BrowserTabRecord(url: "https://private.example/secret", title: "Private title", customName: "Private name", scrollX: 9, scrollY: 99)
+let safe = BrowserStorage.persistentSession(tabs: [detailed, privateDetailed], selectedID: privateDetailed.id, privateIDs: [privateDetailed.id])
+storage.saveSession(safe)
+let roundTrip = storage.loadSession()
+check(roundTrip.tabs.first?.customName == "My reading" && roundTrip.tabs.first?.scrollY == 420 && roundTrip.tabs.first?.pinned == true, "session metadata round trip")
+let encoded = String(data: defaults.data(forKey: BrowserStorage.sessionKey)!, encoding: .utf8)!
+check(!encoded.contains("private.example") && !encoded.contains("Private name") && !encoded.contains("Private title"), "private metadata excluded from persisted session")
+detailed.scrollY = .infinity
+check(!BrowserStorage.validSession(BrowserSessionRecord(tabs: [detailed], selectedID: detailed.id)), "nonfinite scroll rejected")
+for invalid in ["file:///tmp/test", "javascript:alert(1)", "https://", ""] { check(!BrowserStorage.validURL(invalid), "reject invalid URL " + invalid) }
+struct ModernBookmarkFixture: Codable { var name: String; var url: String; var folder: String?; var id: UUID?; var created: Date? }
+let legacyData = try! JSONEncoder().encode([bookmark])
+let modern = try! JSONDecoder().decode([ModernBookmarkFixture].self, from: legacyData)
+check(modern.first?.folder == "Reading" && modern.first?.id == nil && modern.first?.created == nil, "legacy bookmark migration preserves unknown dates")
+print("Integration regression tests passed")
