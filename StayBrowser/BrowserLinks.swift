@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 
 extension Browser {
-    func routeLink(_ url: URL, source: WKWebView, behavior: String, presenter: UIViewController? = nil) {
+    func routeLink(_ url: URL, source: WKWebView, behavior: String, presenter: UIViewController? = nil, onChoice: (() -> Void)? = nil) {
         guard BrowserStorage.validURL(url.absoluteString) else { return }
         let privateMode = !source.configuration.websiteDataStore.isPersistent
         switch behavior {
@@ -15,7 +15,7 @@ extension Browser {
             let a = UIAlertController(title: "Open link", message: url.host, preferredStyle: .alert)
             for (value, title) in [("current", "Current tab"), ("foreground", "New tab"), ("background", "Background tab"), ("private", "Private tab")] {
                 a.addAction(UIAlertAction(title: title, style: .default) { [weak self, weak source] _ in
-                    guard let s = self, let w = source else { return }; s.routeLink(url, source: w, behavior: value)
+                    guard let s = self, let w = source else { return }; s.routeLink(url, source: w, behavior: value); onChoice?()
                 })
             }
             a.addAction(UIAlertAction(title: "Cancel", style: .cancel)); host.present(a, animated: true)
@@ -50,7 +50,7 @@ extension Panel {
         guard let url = URL(string: address), BrowserStorage.validURL(address) else { return }
         let behavior = browser.defaults.string(forKey: key) ?? "current"
         let source = browser.current
-        if behavior == "ask" { browser.routeLink(url, source: source, behavior: behavior, presenter: self) }
+        if behavior == "ask" { browser.routeLink(url, source: source, behavior: behavior, presenter: self, onChoice: { [weak self] in self?.dismiss(animated: true) }) }
         else { browser.routeLink(url, source: source, behavior: behavior); dismiss(animated: true) }
     }
 }
