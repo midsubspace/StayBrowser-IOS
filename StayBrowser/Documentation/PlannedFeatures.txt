@@ -5,7 +5,7 @@ Integration candidate 51 accepted; CI run 52 passed. Stable version 1.6 prepared
 # 1.7 | In development — Reading and browsing
 Temporary minimum supported OS for 1.7: iOS 26.0; raise to iOS 27.0 when the hosted SDK is available. Version 1.6 remains the iOS 16-compatible stable release.
 Stage 1: Custom website fonts including bundled OpenDyslexic, global and site preferences, typography controls and preview.
-Stage 2: Automatic website translation.
+Stage 2: Native Apple translation, free and on-device. Builds 60–62 accepted for AO3, progressive translation and navigation. Build 63 caching and translation while reading passed; visible priority and original restoration failed. Build 64 combines both fixes with mixed-language filtering and removal of the 400-node limit. Build 65 targets next-chapter pretranslation. Subsequent stages: pause/cancel, modes, cache management, dynamic content, navigation integration and final testing.
 Stage 3: Advanced scroll saving, named reading positions and restoration.
 Automatic scrolling: adjustable hands-free scrolling.
 Scroll restoration: improve restoration across dynamic pages.
@@ -14,7 +14,7 @@ Desktop mode: request desktop websites.
 Find on page: locate matching text.
 Pull to refresh: optional gesture.
 Dark mode: website appearance controls.
-Translation: automatic translation with provider and privacy choices to be determined.
+Translation: Apple on-device; no paid provider planned.
 # 1.8 | Planned — Bookmark organization and backups
 Tags and filtering; import and export; trash and recovery; local Files backups and restore; duplicate management. No automatic cloud backup is planned.
 # 1.9 | Planned — Privacy and access
