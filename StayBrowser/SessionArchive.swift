@@ -17,8 +17,9 @@ extension Browser {
         archivedTabs = archivedTabs.filter { $0.id != id }
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if let point = pendingScroll.removeValue(forKey: ObjectIdentifier(webView)) { let scroll = webView.scrollView; let maxY = max(-scroll.adjustedContentInset.top, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom); scroll.setContentOffset(CGPoint(x: point.x, y: min(maxY, max(-scroll.adjustedContentInset.top, point.y))), animated: false) }
+        if let point = pendingScroll.removeValue(forKey: ObjectIdentifier(webView)) { let scroll = webView.scrollView; let maxY = max(-scroll.adjustedContentInset.top, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom); let maxX = max(-scroll.adjustedContentInset.left, scroll.contentSize.width - scroll.bounds.width + scroll.adjustedContentInset.right); scroll.setContentOffset(CGPoint(x: min(maxX, max(-scroll.adjustedContentInset.left, point.x)), y: min(maxY, max(-scroll.adjustedContentInset.top, point.y))), animated: false) }
         recordHistoryTitle(webView)
+        persistSession()
     }
 }
 extension Panel {
