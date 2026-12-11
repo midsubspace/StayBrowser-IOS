@@ -4,7 +4,7 @@ import WebKit
 extension Browser {
     func applyWebsiteDarkMode(_ web: WKWebView) {
         let settings=WebsiteDarkStore.load(defaults).effective(host:web.url?.host)
-        let systemDark=UITraitCollection.current.userInterfaceStyle == .dark
+        let systemDark=(view.window?.windowScene?.traitCollection.userInterfaceStyle ?? UIScreen.main.traitCollection.userInterfaceStyle) == .dark
         web.overrideUserInterfaceStyle = settings.mode == .nativeDark ? .dark : settings.mode == .automatic ? (systemDark ? .dark : .light) : .unspecified
         let nativeCSS=settings.css(systemDark:systemDark,nativeSupported:true)
         let forcedCSS=settings.css(systemDark:systemDark,nativeSupported:false)
@@ -28,6 +28,7 @@ extension Browser {
     func refreshWebsiteDarkMode() { for web in tabs { applyWebsiteDarkMode(web) } }
     func toggleWebsiteDarkMode() {
         guard !tabs.isEmpty else { return }
+        guard !currentIsPrivate else { return }
         var store=WebsiteDarkStore.load(defaults)
         if !currentIsPrivate, let host=current.url?.host?.lowercased() {
             var value=store.effective(host:host); value.mode=value.mode == .original ? .forcedDark : .original; store.sites[host]=value
