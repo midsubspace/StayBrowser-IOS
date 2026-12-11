@@ -56,10 +56,10 @@ extension Browser {
         } else {
             select(tabs.count - 1)
         }
-        if let url = url { navigate(web, url) }
         if !isPrivate, defaults.bool(forKey: "restoreSessionScroll"), let x = record?.scrollX, let y = record?.scrollY, x.isFinite, y.isFinite {
             pendingScroll[ObjectIdentifier(web)] = CGPoint(x: x, y: y)
         }
+        if let url = url { navigate(web, url) }
         persistSession()
     }
     func select(_ index: Int) {
@@ -102,7 +102,7 @@ extension Browser {
         if tabs.isEmpty { addTab(home) } else { select(selected) }
     }
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url {
+        if let url = navigationAction.request.url, navigationAction.request.httpMethod == nil || navigationAction.request.httpMethod == "GET" {
             routeLink(url, source: webView, behavior: defaults.string(forKey: "popupBehavior") ?? "foreground")
         }
         return nil
