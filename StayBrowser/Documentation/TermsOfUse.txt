@@ -1,5 +1,5 @@
 # 1. Scope and acceptance
-Effective and revised December 9, 2026 (project local date). Proposed project terms for Stay Browser by Midsubspace. These terms are not lawyer-reviewed.
+Effective December 9, 2026; revised December 10, 2026 for version 1.6. Proposed project terms for Stay Browser by Midsubspace. These terms are not lawyer-reviewed.
 # 2. Use of the software
 Stay Browser is an experimental personal browsing application. Use it lawfully and respect website terms, intellectual property and other applicable rights. No permission to access restricted systems is granted.
 # 3. Availability and compatibility
