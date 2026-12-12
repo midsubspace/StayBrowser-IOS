@@ -4,6 +4,7 @@ import WebKit
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
+    private var retainedPersonal: Browser?
     var hiddenMode: Bool { UserDefaults.standard.bool(forKey:"hiddenMode") }
     func applicationDidEnterBackground(_ application: UIApplication) {
         if hiddenMode { openTemporarySession() } else { AppLock.shared.lock() }
@@ -15,10 +16,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             browser.cancelPageTranslation()
             browser.readingTimer?.invalidate(); browser.readingTimer = nil
             browser.cancelAutoHide()
-            NotificationCenter.default.removeObserver(browser)
-            browser.dismiss(animated:false)
-            for observation in browser.observations + browser.titleObservations { observation.invalidate() }
-            for web in browser.tabs { web.stopLoading(); web.navigationDelegate = nil; web.uiDelegate = nil; web.removeFromSuperview() }
+            browser.view.endEditing(true)
+            browser.dismiss(animated: false)
+            for web in browser.tabs {
+                web.stopLoading()
+                web.pauseAllMediaPlayback(completionHandler: nil)
+                web.setAllMediaPlaybackSuspended(true, completionHandler: nil)
+            }
+            retainedPersonal = browser
         }
         (window.rootViewController as? TemporaryBrowser)?.discard()
         window.rootViewController = TemporaryBrowser()
@@ -26,7 +31,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func openPersonalSession() {
         guard let window, let temporary = window.rootViewController as? TemporaryBrowser else { return }
         temporary.discard()
-        window.rootViewController = Browser()
+        let browser = retainedPersonal ?? Browser()
+        retainedPersonal = nil
+        window.rootViewController = browser
+        for web in browser.tabs { web.setAllMediaPlaybackSuspended(false, completionHandler: nil) }
+        browser.startReadingTimer()
     }
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         (window?.rootViewController as? Browser)?.orientationMask ?? .allButUpsideDown
