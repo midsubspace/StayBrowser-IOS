@@ -167,3 +167,19 @@ reading.save(defaults)
 check(ReadingStore.load(defaults).positions.count==2,"reading persistence")
 var invalidReading=ReadingPreferences();invalidReading.zoom=201
 check(!invalidReading.valid,"invalid zoom")
+
+var retentionFixture=ReadingStore()
+retentionFixture.global.days=7
+let oldDate=Date(timeIntervalSince1970:100)
+let testNow=oldDate.addingTimeInterval(8*86400)
+retentionFixture.put(ReadingPosition(url:readingURL,name:"expired",y:20,fraction:0.2,date:oldDate))
+retentionFixture.put(ReadingPosition(url:readingURL,name:"manual",y:20,fraction:0.2,date:oldDate,manual:true))
+retentionFixture.prune(now:testNow)
+check(retentionFixture.positions.count==1 && retentionFixture.positions[0].manual,"retention preserves manual markers")
+var siteReading=ReadingPreferences();siteReading.desktop=true;siteReading.zoom=150
+retentionFixture.sites["example.org"]=siteReading
+retentionFixture.save(defaults)
+check(ReadingStore.load(defaults).effective("EXAMPLE.ORG").desktop,"desktop site persistence")
+check(ReadingStore.load(defaults).effective("other.org").zoom==100,"global sizing unchanged")
+check(!ReadingPosition(url:"https://example.org",name:"invalid",y:Double.infinity,fraction:0.5).valid,"invalid reading offset")
+check(!ReadingPosition(url:"https://example.org",name:"invalid",y:0,fraction:1.1).valid,"invalid reading fraction")
