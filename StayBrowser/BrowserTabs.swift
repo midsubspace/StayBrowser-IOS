@@ -61,7 +61,13 @@ extension Browser {
         if !isPrivate, defaults.bool(forKey: "restoreSessionScroll"), let x = record?.scrollX, let y = record?.scrollY, x.isFinite, y.isFinite {
             pendingScroll[ObjectIdentifier(web)] = CGPoint(x: x, y: y)
         }
-        if let url = url { navigate(web, url) }
+        var restoredNavigation = false
+        if !isPrivate, let data = record?.interactionState,
+           let state = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSData.self, NSDictionary.self, NSArray.self, NSString.self, NSNumber.self, NSURL.self], from: data) {
+            web.interactionState = state
+            restoredNavigation = web.backForwardList.currentItem?.url.absoluteString == tabRecord.url
+        }
+        if !restoredNavigation, let url = url { navigate(web, url) }
         persistSession()
     }
     func select(_ index: Int) {

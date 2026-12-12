@@ -7,6 +7,13 @@ extension Browser {
         for i in tabRecords.indices {
             tabRecords[i].url = savedURLs[i]
             guard !privateTabIDs.contains(tabRecords[i].id) else { continue }
+            let web = tabs[i]
+            if !web.isLoading, web.backForwardList.currentItem?.url.absoluteString == savedURLs[i],
+               let state = web.interactionState,
+               let data = try? NSKeyedArchiver.archivedData(withRootObject: state, requiringSecureCoding: true),
+               data.count <= 2_000_000 {
+                tabRecords[i].interactionState = data
+            }
             if defaults.bool(forKey: "restoreSessionScroll"), pendingScroll[ObjectIdentifier(tabs[i])] == nil, !tabs[i].isLoading, tabs[i].url?.absoluteString == savedURLs[i] {
                 let p = tabs[i].scrollView.contentOffset
                 tabRecords[i].scrollX = Double(p.x); tabRecords[i].scrollY = Double(p.y)

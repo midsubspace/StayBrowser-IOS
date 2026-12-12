@@ -9,6 +9,7 @@ struct BrowserTabRecord: Codable {
     var scrollY: Double? = nil
     var pinned: Bool = false
     var groupID: UUID? = nil
+    var interactionState: Data? = nil
 }
 
 struct BrowserTabGroup: Codable {
