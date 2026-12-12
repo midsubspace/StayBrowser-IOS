@@ -7,6 +7,7 @@ extension Browser {
     }
     func isPrivateReading(_ web:WKWebView) -> Bool {web.configuration.websiteDataStore.isPersistent == false}
     func startReadingTimer() {
+        readingTimer?.invalidate()
         readingTimer = Timer.scheduledTimer(withTimeInterval:1,repeats:true){[weak self] _ in
             guard let self,!self.tabs.isEmpty else{return}
             let web=self.current, prefs=self.readingPrefs(web)
@@ -42,7 +43,7 @@ extension Browser {
     }
     func readingItems(_ web:WKWebView) -> [ReadingPosition] {
         if isPrivateReading(web){return privateReadingPositions[ObjectIdentifier(web)]?.positions ?? []}
-        var s=ReadingStore.load(defaults);s.prune();return s.positions
+        var s=ReadingStore.load(defaults);let count=s.positions.count;s.prune();if count != s.positions.count{s.save(defaults)};return s.positions
     }
     func restoreReading(_ p:ReadingPosition,on web:WKWebView) {
         guard web.url?.absoluteString == p.url else{return}
@@ -65,7 +66,7 @@ extension Browser {
         let mode=readingPrefs(web).restore
         DispatchQueue.main.asyncAfter(deadline:.now()+0.7){[weak self,weak web] in
             guard let self,let web else{return};self.readingRestoring.remove(key)
-            guard self.tabs.contains(where:{$0 === web}),let p,web.url?.absoluteString==p.url else{return}
+            guard self.tabs.contains(where:{$0 === web}),!web.isLoading,let p,web.url?.absoluteString==p.url else{return}
             if explicit || mode=="always"{self.restoreReading(p,on:web)}
             else if mode=="ask",web === self.current,self.presentedViewController==nil {
                 let a=UIAlertController(title:"Restore reading position?",message:p.name,preferredStyle:.alert)
@@ -74,7 +75,7 @@ extension Browser {
         }
     }
     func openReading(_ p:ReadingPosition) {
-        guard !tabs.isEmpty else{return}
+        guard !tabs.isEmpty,p.valid else{return}
         if current.url?.absoluteString==p.url{restoreReading(p,on:current)}
         else{let key=ObjectIdentifier(current);pendingReading[key]=p;readingExplicit.insert(key);navigate(current,p.url)}
     }
@@ -92,7 +93,7 @@ extension Browser {
         if isPrivateReading(web){var p=readingPrefs(web);change(&p);if p.valid{privateReadingPrefs[ObjectIdentifier(web)]=p};return}
         var s=ReadingStore.load(defaults)
         if site,let host=web.url?.host?.lowercased(){var p=s.effective(host);change(&p);if p.valid{s.sites[host]=p}}
-        else{change(&s.global)}
+        else{var p=s.global;change(&p);if p.valid{s.global=p}}
         s.save(defaults)
     }
     func showReadingSettings(_ category:String) {
