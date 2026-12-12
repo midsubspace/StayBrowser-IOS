@@ -121,8 +121,10 @@ final class Panel: UIViewController {
         if bookmarksOnly && !historyOnly { renderBookmarkManager(); return }
         if quickOnly { renderQuick(); return }
         if brightnessOnly { renderBrightness(); return }
-        if settingsOnly { renderSettings(); focusSettingIfNeeded(); return }
+        if settingsOnly { renderSettings(); view.setNeedsLayout(); view.layoutIfNeeded(); if !liveSearchRefresh { settingScroll?.setContentOffset(.zero, animated: false) }; focusSettingIfNeeded(); return }
         renderMainMenu()
+        view.setNeedsLayout(); view.layoutIfNeeded()
+        if !liveSearchRefresh { settingScroll?.setContentOffset(.zero, animated: false) }
     }
     func refreshSearchResults() {
         liveSearchRefresh = true
