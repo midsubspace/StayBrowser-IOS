@@ -62,3 +62,5 @@ Build 80 accepted. Optional Keychain-backed standard interface lock, PIN/passwor
 
 # Hidden session prototype
 Build 81 accepted. Experimental separate single-tab temporary browser, nonpersistent WebKit, secret prefix plus existing standard credential, root replacement on background. Full temporary managers, settings, template, recovery, lockout and lifecycle audit remain pending.
+
+Build 82 rejected: inverted root routing prevented unlock and exposed personal browser on cold launch. Fix candidate corrects both routes; device retest required.
