@@ -19,9 +19,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        NSFaceIDUsageDescription: Unlock Stay Browser with Face ID.
         StayBrowserChannel: Development
         StayBrowserMilestone: "1.8"
-        StayBrowserCandidate: "1.8-1.2"
+        StayBrowserCandidate: "1.8-1.3-1.4"
         StayBrowserReleaseDate: "2026-12-11"
     settings:
       base:
