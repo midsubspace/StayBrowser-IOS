@@ -56,3 +56,6 @@ Verify upgrade data, separate stores and all access paths, no default writes of 
 
 # Stage 1 progress
 Build 79 foundation CI passed and owner accepted. Stage 1.2 adds read-only versioned persistent-domain inventory and structured session/group validation. No migration activation, copying, deletion or encryption. Full validation, rollback and runtime integration remain pending.
+
+# Standard app lock candidate
+Build 80 accepted. Optional Keychain-backed standard interface lock, PIN/password and biometrics candidate. No encryption, hidden session or recovery yet. Device verification pending.
