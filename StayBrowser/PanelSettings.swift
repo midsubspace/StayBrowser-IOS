@@ -48,7 +48,19 @@ extension Panel {
             return
         }
         heading(category.replacingOccurrences(of: "About: ", with: ""))
-        stack.addArrangedSubview(button(category.hasPrefix("About: ") ? "Back to About" : "Back to settings", "chevron.left") { [weak self] in self?.settingsCategory = category.hasPrefix("About: ") ? "About Stay Browser" : nil; self?.render() })
+        stack.addArrangedSubview(button(category.hasPrefix("About: ") ? "Back to About" : "Back to settings", "chevron.left") { [weak self] in
+            guard let self else { return }
+            if category.hasPrefix("About: ") { self.settingsCategory = "About Stay Browser"; self.render(); return }
+            let owner = self.browser
+            self.view.endEditing(true)
+            self.dismiss(animated: false) { [weak owner] in
+                guard let owner, owner.presentedViewController == nil else { return }
+                let panel = Panel(browser: owner)
+                panel.settingsOnly = true
+                panel.modalPresentationStyle = .fullScreen
+                owner.present(panel, animated: false)
+            }
+        })
         if category.hasPrefix("About: ") { if let doc = Self.aboutDocuments.first(where: { "About: " + $0.0 == category }) { renderAboutDocument(doc.0, doc.1) }; return }
         switch category {
         case "About Stay Browser": renderAbout()
