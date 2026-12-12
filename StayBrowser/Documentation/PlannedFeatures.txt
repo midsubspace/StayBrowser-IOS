@@ -64,3 +64,5 @@ Build 80 accepted. Optional Keychain-backed standard interface lock, PIN/passwor
 Build 81 accepted. Experimental separate single-tab temporary browser, nonpersistent WebKit, secret prefix plus existing standard credential, root replacement on background. Full temporary managers, settings, template, recovery, lockout and lifecycle audit remain pending.
 
 Build 82 rejected: inverted root routing prevented unlock and exposed personal browser on cold launch. Fix candidate corrects both routes; device retest required.
+
+Build 84 rejected: login loss and settings black screen. Stability candidate retains personal controller/WebViews in memory during lock, pauses media and translation, and returns to settings within existing panel. This deliberately does not satisfy complete hidden WebView unloading; scripts may continue. Cookie recovery and cold launch persistence not guaranteed. Device verification required.
