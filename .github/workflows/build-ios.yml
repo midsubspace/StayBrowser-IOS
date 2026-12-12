@@ -36,7 +36,7 @@ jobs:
           echo "DEVELOPER_DIR=$found" >> "$GITHUB_ENV"
       - name: Run storage regression tests
         run: |
-          swiftc StayBrowser/BrowserStorage.swift StayBrowser/NavigationConfiguration.swift StayBrowser/SearchPreferences.swift StayBrowser/WebsiteFontSettings.swift StayBrowser/WebsiteDarkSettings.swift StayBrowser/ReadingStore.swift Tests/main.swift -o /tmp/staybrowser-storage-tests
+          swiftc StayBrowser/BrowserStorage.swift StayBrowser/ProfileStorageFoundation.swift StayBrowser/NavigationConfiguration.swift StayBrowser/SearchPreferences.swift StayBrowser/WebsiteFontSettings.swift StayBrowser/WebsiteDarkSettings.swift StayBrowser/ReadingStore.swift Tests/main.swift -o /tmp/staybrowser-storage-tests
           /tmp/staybrowser-storage-tests
       - name: Generate Xcode project
         run: |
@@ -56,9 +56,9 @@ jobs:
       - name: Package IPA
         run: |
           plist="build/Build/Products/Release-iphoneos/StayBrowser.app/Info.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.7"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "Final"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Stable"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.8"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "1.8-1.1"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Development"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "1.7"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "7"
           test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$plist")" = "26.0"
