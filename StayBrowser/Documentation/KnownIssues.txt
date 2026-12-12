@@ -17,3 +17,6 @@ Translation is limited to 400 eligible text nodes, each at most 5000 characters.
 
 # Dark mode integration candidate
 Native theme detection is heuristic; forced CSS may alter complex layouts and does not cover all frames or shadow DOM. Private appearance overrides are temporary per tab. System appearance refresh and media preservation require device regression testing. GitHub build 69 candidate, not yet accepted.
+
+# 1.7 release candidate limitations
+Reading anchors are approximate and translated or dynamic content can shift positions. Native theme detection is heuristic. Desktop requests can be ignored by websites. Private reading preferences and positions are temporary. No exhaustive device, performance or security audit has been completed. Settings back navigation correction accepted in build 74.
