@@ -183,3 +183,14 @@ check(ReadingStore.load(defaults).effective("EXAMPLE.ORG").desktop,"desktop site
 check(ReadingStore.load(defaults).effective("other.org").zoom==100,"global sizing unchanged")
 check(!ReadingPosition(url:"https://example.org",name:"invalid",y:Double.infinity,fraction:0.5).valid,"invalid reading offset")
 check(!ReadingPosition(url:"https://example.org",name:"invalid",y:0,fraction:1.1).valid,"invalid reading fraction")
+
+let profileMemory = ProfileMemoryStore()
+let initialGeneration = profileMemory.generation
+let profileBytes = Data("temporary".utf8)
+check(profileMemory.write(profileBytes, key: "history", generation: initialGeneration), "profile write")
+check(profileMemory.read("history") == profileBytes, "profile read")
+let otherProfileMemory = ProfileMemoryStore()
+check(otherProfileMemory.read("history") == nil, "profile isolation")
+profileMemory.reset()
+check(profileMemory.read("history") == nil, "profile reset")
+check(!profileMemory.write(profileBytes, key: "history", generation: initialGeneration), "reject stale callback")
