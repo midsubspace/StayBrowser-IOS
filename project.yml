@@ -19,16 +19,16 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        StayBrowserChannel: Development
+        StayBrowserChannel: Stable
         StayBrowserMilestone: "1.7"
-        StayBrowserCandidate: "1.7-RC"
-        StayBrowserReleaseDate: "2026-12-10"
+        StayBrowserCandidate: "Final"
+        StayBrowserReleaseDate: "2026-12-11"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.midsubspace.staybrowser
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: "1.6"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "1.7"
+        CURRENT_PROJECT_VERSION: "7"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
