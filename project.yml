@@ -21,7 +21,7 @@ targets:
         UILaunchScreen: {}
         StayBrowserChannel: Development
         StayBrowserMilestone: "1.8"
-        StayBrowserCandidate: "1.8-1.1"
+        StayBrowserCandidate: "1.8-1.2"
         StayBrowserReleaseDate: "2026-12-11"
     settings:
       base:
