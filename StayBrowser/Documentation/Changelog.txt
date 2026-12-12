@@ -52,3 +52,6 @@ Stage 3 accepted by owner. GitHub build 70 documentation-only passed. Next candi
 
 # 1.7 release candidate
 Build 74 passed and owner accepted reading positions, sizing, desktop mode and Settings navigation. Build 75 documentation update deferred pull to refresh. Final integration candidate adds retention and preference validation tests, reading lifecycle guards and packaging identity checks. Stable release awaits device acceptance.
+
+# Version 1.7 stable — December 11, 2026
+Release candidate build 76 passed CI and was accepted by the owner. Includes website fonts, on-device translation, website dark mode, reading positions, text scaling, page zoom, desktop browsing and Settings navigation fixes. Stable package awaits CI and installation verification.
