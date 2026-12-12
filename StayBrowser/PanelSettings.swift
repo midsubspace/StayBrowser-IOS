@@ -37,7 +37,7 @@ extension Panel {
                 ("Managers", [("Tab manager","square.on.square"),("Bookmark manager","bookmark"),("History","clock")]),
                 ("Interface", [("Appearance","paintbrush"),("Navigation bar","rectangle.bottomthird.inset.filled"),("Toolbar appearance","slider.horizontal.3"),("Full screen","arrow.up.left.and.arrow.down.right")]),
                 ("Controls", [("Gestures","hand.tap"),("Device controls","sun.max"),("Quick controls","switch.2")]),
-                ("Security", [("App lock","lock"),("Hidden session","lock.shield")]),
+                ("Security", [("App lock","lock")]),
                 ("Information", [("About Stay Browser","info.circle")])
             ]
             for (section, items) in sections {
@@ -52,19 +52,19 @@ extension Panel {
         stack.addArrangedSubview(button(category.hasPrefix("About: ") ? "Back to About" : "Back to settings", "chevron.left") { [weak self] in
             guard let self else { return }
             if category.hasPrefix("About: ") { self.settingsCategory = "About Stay Browser"; self.render(); return }
+            let owner = self.browser
             self.view.endEditing(true)
-            self.settingsCategory = nil
-            self.settingsQuery = ""
-            self.settingFocus = nil
-            self.render()
-            self.settingScroll?.setContentOffset(.zero, animated: false)
-            self.view.setNeedsLayout()
-            self.view.layoutIfNeeded()
+            self.dismiss(animated: false) { [weak owner] in
+                guard let owner, owner.presentedViewController == nil else { return }
+                let panel = Panel(browser: owner)
+                panel.settingsOnly = true
+                panel.modalPresentationStyle = .fullScreen
+                owner.present(panel, animated: false)
+            }
         })
         if category.hasPrefix("About: ") { if let doc = Self.aboutDocuments.first(where: { "About: " + $0.0 == category }) { renderAboutDocument(doc.0, doc.1) }; return }
         switch category {
         case "App lock": renderAppLock()
-        case "Hidden session": renderHiddenCandidate()
         case "About Stay Browser": renderAbout()
         case "Link behavior": renderCompactLinks()
         case "Bookmark manager":

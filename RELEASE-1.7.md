@@ -7,5 +7,3 @@ Features: website fonts including OpenDyslexic, Apple on-device translation, web
 Deferred: automatic scrolling, find on page, pull to refresh, dedicated reading controls integration. No committed future release for these features.
 
 Install unsigned IPA with the same signing account and custom bundle identifier as the previous installation. Stable packaging and installation verification pending. No App Store publication. Known limitations remain in bundled Known Issues.
-
-Roadmap revision: next milestone is 1.8 privacy and security; bookmarks and backups move to 1.9.

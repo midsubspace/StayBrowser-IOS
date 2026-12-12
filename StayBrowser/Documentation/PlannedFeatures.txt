@@ -12,10 +12,10 @@ Stage 6: Text scaling and page zoom.
 Stage 7: Desktop mode.
 Stage 11: Integration testing.
 Stage 12: Stable release.
-# 1.8 | Planned — Privacy and access
-Face ID, passcode and app lock; private browsing controls; disable history; clear browsing data; cookie management. Existing private tabs remain available.
-# 1.9 | Planned — Bookmark organization and backups
+# 1.8 | Planned — Bookmark organization and backups
 Tags and filtering; import and export; trash and recovery; local Files backups and restore; duplicate management. No automatic cloud backup is planned.
+# 1.9 | Planned — Privacy and access
+Face ID, passcode and app lock; private browsing controls; disable history; clear browsing data; cookie management. Existing private tabs remain available.
 # 2.0 | Planned — Website customization
 Per-site settings; custom CSS and JavaScript; content and ad blocking; user agent; appearance themes; update checker. Security and permissions will be reviewed before implementation.
 # 2.1 | Planned — Reading and files
@@ -37,32 +37,7 @@ No committed version or release date. Existing controls and necessary feature-sp
 Stages 1, 2, 3, 4, 6 and 7 accepted. Stage 11 integration candidate; Stage 12 stable pending. Automatic scrolling, Find on page, pull to refresh and dedicated reading controls integration are possible future features without a committed version.
 
 # Current release: 1.7
-Stage 11 accepted in build 76. Stage 12 stable packaging initiated. Deferred stages 5, 8, 9 and 10 remain possible future features. Next planned milestone: 1.8 privacy and security. Bookmark organization, import/export and local backup move to 1.9.
+Stage 11 accepted in build 76. Stage 12 stable packaging initiated. Deferred stages 5, 8, 9 and 10 remain possible future features. Next planned milestone: 1.8 bookmark organization, import/export and local backup.
 
-# Permanent roadmap revision
-Owner approved privacy and security first: 1.8 privacy and security; 1.9 bookmarks and local backups; 2.0 unchanged. Detailed 1.8 stages pending owner approval.
-
-# 1.8 Stage 1 approved
-
-Optional first-launch wizard: standard browser, standard lock, or hidden session. Exactly one hidden session; existing persistent data belongs to it, preserve cookies and logins where supported. Disabling restores normal browsing without data loss. Default session is unauthenticated, memory-only, discarded on background/exit and successful unlock. Restore custom template by default; factory or settings-only alternatives. Template includes homepage/startup tabs, bookmarks, search, toolbar, gestures, quick controls, appearance, website and device preferences; edit permanently only in hidden settings.
-Unlock: customizable prefix q, no separator, numeric 4–12 or alphanumeric, case sensitive. Correct credential intercepted locally; wrong attempts configurable silent/invalid/error/search (default search, explicit near-match disclosure risk). Address bar default, optional gesture/toolbar hold; any tab default, normal-only or homepage-only options. Secondary direct/PIN/password/Face ID/Face ID or PIN; optional TOTP combinations. Face ID failure return default by default, retry or fallback options. Recovery optional none/Face ID/device passcode/emergency single-use codes/TOTP or combination. Offline TOTP QR/manual enrollment, replay prevention. Keychain-backed credentials; no plaintext secrets. Temporary lockout default five failures/five minutes, configurable count/duration or unlimited; persist across restart. No progressive lockout or automatic deletion.
-Lock on background, screen lock, restart mandatory; optional address code, gestures, toolbar, quick controls, inactivity. Emergency default custom website or fresh default template. Unload hidden webviews, cancel translation and activity, save supported positions; unsaved forms may be lost. Restore previous tabs/selection default, homepage or designated startup tab alternatives. Silent feedback default, visual/haptic/both independently per event. No indicator default, optional border/icon/background combinations. Clipboard default clear browser-owned where detectable, unchanged or entire clipboard alternatives.
-Configurable AES-256-GCM for app-owned data, sensitive categories default encrypted, optional UI configuration encryption; Keychain keys and recovery design must be verified before migration. WebKit cookies/site data rely on OS protection, no forensic guarantee. Backup permissions encrypted-only default, disabled or unrestricted; full backup manager 1.9. No additional authentication for settings changes while unlocked (explicit risk); confirmation for sensitive changes.
-Default settings access standard default, disabled or selected categories; no hidden references in settings/search/actions/gestures/quick controls/about/help/errors/accessibility/diagnostics or any of seven bundled documents. Public source/package can reveal feature. Dashboard categories: Authentication, Hidden Session, Default Session Template, Automatic Locking, Emergency Locking, Encryption, Recovery and Authenticator, Clipboard Privacy, Backup Permissions, Appearance and Feedback, Advanced Security.
-
-1.1 independent storage architecture; 1.2 safe migration; 1.3 Keychain/auth foundation; 1.4 standard lock/Face ID; 1.5 address authentication; 1.6 temporary session lifecycle; 1.7 template; 1.8 secondary auth; 1.9 recovery/TOTP; 1.10 encryption; 1.11 locking; 1.12 attempt limits; 1.13 restoration; 1.14 clipboard/activity; 1.15 documentation concealment; 1.16 dashboard; 1.17 wizard; 1.18 navigation integration; 1.19 backup permissions; 1.20 audit and acceptance.
-
-Verify upgrade data, separate stores and all access paths, no default writes of browsing data, no hidden content flashes, lifecycle and asynchronous callback isolation, credential interception before suggestions/navigation, recovery and encryption roundtrip, rollback and device tests. Do not enable hidden mode until these dependencies pass. Stage 1.1 is an inert foundation only; existing runtime remains unchanged.
-
-# Stage 1 progress
-Build 79 foundation CI passed and owner accepted. Stage 1.2 adds read-only versioned persistent-domain inventory and structured session/group validation. No migration activation, copying, deletion or encryption. Full validation, rollback and runtime integration remain pending.
-
-# Standard app lock candidate
-Build 80 accepted. Optional Keychain-backed standard interface lock, PIN/password and biometrics candidate. No encryption, hidden session or recovery yet. Device verification pending.
-
-# Hidden session prototype
-Build 81 accepted. Experimental separate single-tab temporary browser, nonpersistent WebKit, secret prefix plus existing standard credential, root replacement on background. Full temporary managers, settings, template, recovery, lockout and lifecycle audit remain pending.
-
-Build 82 rejected: inverted root routing prevented unlock and exposed personal browser on cold launch. Fix candidate corrects both routes; device retest required.
-
-Build 84 rejected: login loss and settings black screen. Stability candidate retains personal controller/WebViews in memory during lock, pauses media and translation, and returns to settings within existing panel. This deliberately does not satisfy complete hidden WebView unloading; scripts may continue. Cookie recovery and cold launch persistence not guaranteed. Device verification required.
+# 1.8 App lock
+Optional standard interface lock, PIN/password, biometrics, automatic locking delay and app-switcher privacy. Device testing required. No browser data migration.

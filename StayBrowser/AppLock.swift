@@ -11,6 +11,16 @@ final class AppLock {
     private var context: LAContext?
     private var generation = UUID()
     private var failures = 0
+    private var privacyCover: UIView?
+    private var backgroundAt: Date?
+    var delay: Int { UserDefaults.standard.integer(forKey: "standardLockDelay") }
+    func obscure() {
+        guard enabled, privacyCover == nil, let window = (UIApplication.shared.delegate as? AppDelegate)?.window else { return }
+        let cover = UIView(frame: window.bounds); cover.backgroundColor = .black; cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]; window.addSubview(cover); privacyCover = cover
+    }
+    func background() { backgroundAt = Date(); if delay == 0 { lock() } }
+    func foreground() { if let at = backgroundAt, Date().timeIntervalSince(at) >= Double(delay) { lock() }; backgroundAt = nil }
+    func reveal() { privacyCover?.removeFromSuperview(); privacyCover = nil }
     private var retryAfter = Date.distantPast
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: "credential"]
@@ -53,7 +63,7 @@ final class AppLock {
         return saved
     }
     func verify(_ password: String) -> Bool {
-        guard (4...128).contains(password.utf8.count), let value = read().1, value.count == 64,
+        guard password.utf8.count <= 128, let value = read().1, value.count == 64,
               let digest = Self.derive(password, salt: Data(value.prefix(32))) else { return false }
         return zip(digest, value.suffix(32)).reduce(UInt8(0)) { $0 | ($1.0 ^ $1.1) } == 0
     }
@@ -135,19 +145,20 @@ extension Panel {
         stack.addArrangedSubview(button(lock.enabled ? "Replace PIN or password" : "Enable app lock", "lock") { [weak self] in
             guard let self else { return }
             let a = UIAlertController(title: "Set credential", message: "Use at least four characters. No recovery is available in this candidate.", preferredStyle: .alert)
-            for placeholder in ["New PIN or password", "Confirm credential"] {
+            for placeholder in (lock.enabled ? ["Current credential", "New PIN or password", "Confirm credential"] : ["New PIN or password", "Confirm credential"]) {
                 a.addTextField { $0.placeholder = placeholder; $0.isSecureTextEntry = true; $0.autocorrectionType = .no; $0.autocapitalizationType = .none }
             }
             a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
             a.addAction(UIAlertAction(title: "Save", style: .default) { [weak self, weak a] _ in
                 let fields = a?.textFields ?? []
-                let value = fields.first?.text ?? ""
+                if lock.enabled && !lock.verify(fields.first?.text ?? "") { self?.lockError(); return }
+                let value = fields.dropLast().last?.text ?? ""
                 guard value == fields.last?.text, lock.setCredential(value) else { self?.lockError(); return }
                 self?.render()
             })
             self.present(a, animated: true)
         })
-        if lock.enabled && !UserDefaults.standard.bool(forKey: "hiddenMode") {
+        if lock.enabled {
             stack.addArrangedSubview(button(lock.faceID ? "Biometrics: On" : "Biometrics: Off", "faceid") { [weak self] in
                 if !lock.faceID {
                     var error: NSError?
@@ -155,11 +166,15 @@ extension Panel {
                 }
                 UserDefaults.standard.set(!lock.faceID, forKey: "standardLockFaceID"); self?.render()
             })
+            for (seconds, title) in [(0, "Immediately"), (30, "30 seconds"), (60, "1 minute"), (300, "5 minutes")] {
+                stack.addArrangedSubview(button("Auto-lock: " + title, lock.delay == seconds ? "checkmark.circle.fill" : "circle") { [weak self] in UserDefaults.standard.set(seconds, forKey: "standardLockDelay"); self?.render() })
+            }
             stack.addArrangedSubview(button("Lock now", "lock.fill") { AppLock.shared.lock() })
             stack.addArrangedSubview(button("Disable app lock", "lock.open") { [weak self] in
                 let a = UIAlertController(title: "Disable app lock?", message: "Browser data will remain intact.", preferredStyle: .alert)
                 a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-                a.addAction(UIAlertAction(title: "Disable", style: .destructive) { [weak self] _ in if lock.disable() { self?.render() } else { self?.lockError() } })
+                a.addTextField { $0.placeholder = "Current credential"; $0.isSecureTextEntry = true }
+                a.addAction(UIAlertAction(title: "Disable", style: .destructive) { [weak self, weak a] _ in if lock.verify(a?.textFields?.first?.text ?? "") && lock.disable() { self?.render() } else { self?.lockError() } })
                 self?.present(a, animated: true)
             })
         }

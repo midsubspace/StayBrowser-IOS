@@ -1,3 +1,6 @@
+# 1.8 Development
+Optional standard app lock with Keychain credentials, biometric unlock, manual locking and automatic locking delay. Existing browser storage unchanged. Device verification pending.
+
 # 1.7 | Candidate 1.7-2
 Initial Apple on-device translation, manual translate/restore, optional automatic translation on selected regular tab navigation, target language and hostname rules. Limited to 400 main-document text nodes; dynamic content and navigation shortcuts pending. Device verification pending.
 # 1.7 | Candidate 1.7-1.2
