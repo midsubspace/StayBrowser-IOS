@@ -37,7 +37,7 @@ extension Panel {
                 ("Managers", [("Tab manager","square.on.square"),("Bookmark manager","bookmark"),("History","clock")]),
                 ("Interface", [("Appearance","paintbrush"),("Navigation bar","rectangle.bottomthird.inset.filled"),("Toolbar appearance","slider.horizontal.3"),("Full screen","arrow.up.left.and.arrow.down.right")]),
                 ("Controls", [("Gestures","hand.tap"),("Device controls","sun.max"),("Quick controls","switch.2")]),
-                ("Security", [("App lock","lock")]),
+                ("Security", [("App lock","lock"),("Hidden session","lock.shield")]),
                 ("Information", [("About Stay Browser","info.circle")])
             ]
             for (section, items) in sections {
@@ -65,6 +65,7 @@ extension Panel {
         if category.hasPrefix("About: ") { if let doc = Self.aboutDocuments.first(where: { "About: " + $0.0 == category }) { renderAboutDocument(doc.0, doc.1) }; return }
         switch category {
         case "App lock": renderAppLock()
+        case "Hidden session": renderHiddenCandidate()
         case "About Stay Browser": renderAbout()
         case "Link behavior": renderCompactLinks()
         case "Bookmark manager":
