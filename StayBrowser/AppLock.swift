@@ -84,6 +84,7 @@ final class AppLock {
         w.rootViewController = controller
         shield = w
         w.makeKeyAndVisible()
+        controller.setNeedsStatusBarAppearanceUpdate()
     }
     func unlock(_ password: String) -> Bool {
         guard Date() >= retryAfter else { return false }
@@ -116,6 +117,8 @@ final class AppLock {
     }
 }
 final class LockScreen: UIViewController {
+    override var prefersStatusBarHidden: Bool { true }
+    override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .none }
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
