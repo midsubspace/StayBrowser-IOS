@@ -10,7 +10,6 @@ Stage 3: Website dark mode.
 Stage 4: Advanced scroll saving and restoration.
 Stage 6: Text scaling and page zoom.
 Stage 7: Desktop mode.
-Stage 9: Optional pull to refresh.
 Stage 11: Integration testing.
 Stage 12: Stable release.
 # 1.8 | Planned — Bookmark organization and backups
@@ -29,6 +28,7 @@ Plans are not release promises. Features can change based on platform support, t
 Automatic scrolling (former Stage 5): adjustable speed, pause, resume and stop.
 Find on page (former Stage 8): search and navigate matching text.
 Dedicated reading controls integration (former Stage 10): additional unified controls and customization.
+Optional pull to refresh (former Stage 9): configurable refresh gesture.
 No committed version or release date. Existing controls and necessary feature-specific integration remain.
 # Current 1.7 stage order
-1 Fonts; 2 Translation; 3 Dark mode; 4 Scroll restoration; 6 Scaling and zoom; 7 Desktop mode; 9 Pull refresh; 11 Integration; 12 Stable release.
+1 Fonts; 2 Translation; 3 Dark mode; 4 Scroll restoration; 6 Scaling and zoom; 7 Desktop mode; 11 Integration; 12 Stable release.
