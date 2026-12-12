@@ -1,5 +1,5 @@
-# 1.8 Development
-Optional standard app lock with Keychain credentials, biometric unlock, manual locking and automatic locking delay. Existing browser storage unchanged. Device verification pending.
+# 1.8 | Stable | December 11, 2026
+Optional app lock with Keychain credentials, Face ID or Touch ID, automatic locking delay and privacy cover. Lock screen hides the status bar. Regular tabs restore WebKit back/forward navigation state across app restarts; private tabs remain nonpersistent. Owner accepted the navigation fix in commit 86b9881. Stay Browser branding and existing bundle identifier retained. Stable packaging awaits CI verification.
 
 # 1.7 | Candidate 1.7-2
 Initial Apple on-device translation, manual translate/restore, optional automatic translation on selected regular tab navigation, target language and hostname rules. Limited to 400 main-document text nodes; dynamic content and navigation shortcuts pending. Device verification pending.
