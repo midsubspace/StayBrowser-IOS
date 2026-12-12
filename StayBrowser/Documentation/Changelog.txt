@@ -49,3 +49,6 @@ Build 64 documentation only; 65–66 translation accepted; 67 packaging failed; 
 
 # 1.7 reading candidate
 Stage 3 accepted by owner. GitHub build 70 documentation-only passed. Next candidate combines active stages 4, 6, 7: reading markers, automatic positions, sizing and desktop preferences. Deferred stages 5, 8, 10 remain deferred. Device verification pending.
+
+# 1.7 release candidate
+Build 74 passed and owner accepted reading positions, sizing, desktop mode and Settings navigation. Build 75 documentation update deferred pull to refresh. Final integration candidate adds retention and preference validation tests, reading lifecycle guards and packaging identity checks. Stable release awaits device acceptance.
