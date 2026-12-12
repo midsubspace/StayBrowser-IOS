@@ -26,14 +26,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func openPersonalSession() {
         guard let window, let temporary = window.rootViewController as? TemporaryBrowser else { return }
         temporary.discard()
-        window.rootViewController = hiddenMode ? TemporaryBrowser() : Browser()
+        window.rootViewController = Browser()
     }
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         (window?.rootViewController as? Browser)?.orientationMask ?? .allButUpsideDown
     }
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let w = UIWindow(frame: UIScreen.main.bounds)
-        w.rootViewController = Browser()
+        w.rootViewController = hiddenMode ? TemporaryBrowser() : Browser()
         w.makeKeyAndVisible()
         window = w
         if !hiddenMode { AppLock.shared.lock() }
