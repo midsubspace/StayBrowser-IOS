@@ -39,8 +39,9 @@ struct ReadingStore: Codable {
         positions.append(p)
     }
     mutating func prune(now:Date = Date()) {
+        let preferences = self
         positions.removeAll{p in
-            let days=effective(URL(string:p.url)?.host).days
+            let days=preferences.effective(URL(string:p.url)?.host).days
             return !p.manual && days > 0 && now.timeIntervalSince(p.date) > Double(days)*86400
         }
     }
