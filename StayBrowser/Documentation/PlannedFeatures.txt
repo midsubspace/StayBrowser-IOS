@@ -32,3 +32,6 @@ Optional pull to refresh (former Stage 9): configurable refresh gesture.
 No committed version or release date. Existing controls and necessary feature-specific integration remain.
 # Current 1.7 stage order
 1 Fonts; 2 Translation; 3 Dark mode; 4 Scroll restoration; 6 Scaling and zoom; 7 Desktop mode; 11 Integration; 12 Stable release.
+
+# 1.7 final release scope
+Stages 1, 2, 3, 4, 6 and 7 accepted. Stage 11 integration candidate; Stage 12 stable pending. Automatic scrolling, Find on page, pull to refresh and dedicated reading controls integration are possible future features without a committed version.
