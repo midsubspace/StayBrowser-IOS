@@ -35,3 +35,6 @@ No committed version or release date. Existing controls and necessary feature-sp
 
 # 1.7 final release scope
 Stages 1, 2, 3, 4, 6 and 7 accepted. Stage 11 integration candidate; Stage 12 stable pending. Automatic scrolling, Find on page, pull to refresh and dedicated reading controls integration are possible future features without a committed version.
+
+# Current release: 1.7
+Stage 11 accepted in build 76. Stage 12 stable packaging initiated. Deferred stages 5, 8, 9 and 10 remain possible future features. Next planned milestone: 1.8 bookmark organization, import/export and local backup.
