@@ -59,3 +59,6 @@ Build 79 foundation CI passed and owner accepted. Stage 1.2 adds read-only versi
 
 # Standard app lock candidate
 Build 80 accepted. Optional Keychain-backed standard interface lock, PIN/password and biometrics candidate. No encryption, hidden session or recovery yet. Device verification pending.
+
+# Hidden session prototype
+Build 81 accepted. Experimental separate single-tab temporary browser, nonpersistent WebKit, secret prefix plus existing standard credential, root replacement on background. Full temporary managers, settings, template, recovery, lockout and lifecycle audit remain pending.
