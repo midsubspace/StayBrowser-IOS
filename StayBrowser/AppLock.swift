@@ -53,7 +53,7 @@ final class AppLock {
         return saved
     }
     func verify(_ password: String) -> Bool {
-        guard password.utf8.count <= 128, let value = read().1, value.count == 64,
+        guard (4...128).contains(password.utf8.count), let value = read().1, value.count == 64,
               let digest = Self.derive(password, salt: Data(value.prefix(32))) else { return false }
         return zip(digest, value.suffix(32)).reduce(UInt8(0)) { $0 | ($1.0 ^ $1.1) } == 0
     }
@@ -147,7 +147,7 @@ extension Panel {
             })
             self.present(a, animated: true)
         })
-        if lock.enabled {
+        if lock.enabled && !UserDefaults.standard.bool(forKey: "hiddenMode") {
             stack.addArrangedSubview(button(lock.faceID ? "Biometrics: On" : "Biometrics: Off", "faceid") { [weak self] in
                 if !lock.faceID {
                     var error: NSError?
