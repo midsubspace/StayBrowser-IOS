@@ -1,43 +1,21 @@
-# 1.6 | Stable
-Completed and accepted: foundation, configurable navigation, tab management and advanced bookmark management.
-Accepted: About, documentation and settings refinements through candidate 50.1.
-Integration candidate 51 accepted; CI run 52 passed. Stable version 1.6 prepared December 10, 2026.
-# 1.7 | In development — Reading and browsing
-Temporary minimum supported OS for 1.7: iOS 26.0; raise to iOS 27.0 when the hosted SDK is available. Version 1.6 remains the iOS 16-compatible stable release.
-Stage 1: Custom website fonts including bundled OpenDyslexic, global and site preferences, typography controls and preview.
-Stage 2: Native Apple translation, free and on-device. Builds 60–62 accepted for AO3, progressive translation and navigation. Build 63 caching and translation while reading passed; visible priority and original restoration failed. Build 64 combines both fixes with mixed-language filtering and removal of the 400-node limit. Build 65 targets next-chapter pretranslation. Subsequent stages: pause/cancel, modes, cache management, dynamic content, navigation integration and final testing.
-Stage 3: Website dark mode.
-Stage 4: Advanced scroll saving and restoration.
-Stage 6: Text scaling and page zoom.
-Stage 7: Desktop mode.
-Stage 11: Integration testing.
-Stage 12: Stable release.
-# 1.8 | Planned — Bookmark organization and backups
-Tags and filtering; import and export; trash and recovery; local Files backups and restore; duplicate management. No automatic cloud backup is planned.
-# 1.9 | Planned — Privacy and access
-Face ID, passcode and app lock; private browsing controls; disable history; clear browsing data; cookie management. Existing private tabs remain available.
-# 2.0 | Planned — Website customization
-Per-site settings; custom CSS and JavaScript; content and ad blocking; user agent; appearance themes; update checker. Security and permissions will be reviewed before implementation.
-# 2.1 | Planned — Reading and files
-Reader mode; downloads and file handling; accessibility and additional reading tools.
-# Deferred and under consideration
-Silent mode and Focus controls are deferred because of platform restrictions. Actual website favicons and group-selector hover drop behavior are deferred. Additional automation and provider choices are under consideration, not commitments.
-# Roadmap policy
-Plans are not release promises. Features can change based on platform support, testing and user approval.
-# Possible Future Features
-Automatic scrolling (former Stage 5): adjustable speed, pause, resume and stop.
-Find on page (former Stage 8): search and navigate matching text.
-Dedicated reading controls integration (former Stage 10): additional unified controls and customization.
-Optional pull to refresh (former Stage 9): configurable refresh gesture.
-No committed version or release date. Existing controls and necessary feature-specific integration remain.
-# Current 1.7 stage order
-1 Fonts; 2 Translation; 3 Dark mode; 4 Scroll restoration; 6 Scaling and zoom; 7 Desktop mode; 11 Integration; 12 Stable release.
-
-# 1.7 final release scope
-Stages 1, 2, 3, 4, 6 and 7 accepted. Stage 11 integration candidate; Stage 12 stable pending. Automatic scrolling, Find on page, pull to refresh and dedicated reading controls integration are possible future features without a committed version.
-
-# Current release: 1.7
-Stage 11 accepted in build 76. Stage 12 stable packaging initiated. Deferred stages 5, 8, 9 and 10 remain possible future features. Next planned milestone: 1.8 bookmark organization, import/export and local backup.
-
-# 1.8 App lock
-Optional standard interface lock, PIN/password, biometrics, automatic locking delay and app-switcher privacy. Device testing required. No browser data migration.
+# Stay Browser roadmap
+## 1.8 Stable
+Build 95 passed CI on retry and was accepted by the owner. App lock, biometrics, privacy cover and persistent regular-tab back/forward navigation. Current rollback baseline: 593d54858b89efb9811efd7f36305908ff51261a. iOS 26.0 minimum; bundle ID com.midsubspace.staybrowser.
+## 1.9 — Clipboard Library (next)
+1. Prototype public native and WKWebView edit-menu integration early; verify focus and insertion.
+2. Persistent local clipboard history, deduplication, manual capture and optional foreground capture subject to iOS permissions.
+3. Saved entries, nicknames, descriptions, tags, favorites, pins and usage dates.
+4. Nested folders, icons, colors, moving, sorting, search and customizable list/grid/card layouts.
+5. Long-press Clipboard Library, Save to Clipboard Library and Paste Favorite actions where supported; direct insertion into original editable field.
+6. Main menu, configurable toolbar tap/hold and Quick Controls fallback.
+7. Retention, private-mode exclusion, sensitive-content safeguards and optional biometric protection.
+8. Manual import/export and backup; text and URLs first, images and formatted text after validation.
+9. Regression tests, device acceptance and stable release.
+## 2.0 — Settings UI overhaul (deferred)
+Grouped settings, improved navigation, search, consistent controls and easier toolbar action configuration. Preserve existing preferences.
+## 2.1 — Additional clipboard integration (planned)
+Keyboard accessory where supported; optional share extension and optional system-wide keyboard only after signing, privacy and App Store review.
+## Unscheduled backlog
+Bookmark tags, import/export, trash, recovery, backups and duplicate management; privacy controls, history disabling, browsing-data and cookie management; per-site CSS/JavaScript, content blocking, user agent, themes and update checker; reader mode, downloads, accessibility, automatic scrolling, find on page, pull to refresh and unified reading controls. Files in clipboard are future scope. Silent/Focus controls and favicon/group-hover work remain deferred. No automatic cloud backup commitment.
+## Policy
+No paid services or private Apple APIs. Plans are not release promises. Preserve stable rollback, existing data and bundle identity; require CI and owner device acceptance before stable designation.

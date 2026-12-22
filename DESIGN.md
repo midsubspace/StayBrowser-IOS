@@ -1,0 +1,14 @@
+# Stay Browser 1.9 — Clipboard Library design
+Status: approved direction, implementation pending.
+## Experience
+Primary entry: native long-press edit menu inside editable fields, alongside Apple's Cut/Copy/Paste/Select All. Clipboard Library opens a compact picker with History, Saved, Favorites and Folders. Selecting an entry inserts into the original field and dismisses the picker. Save to Clipboard Library captures selected text and optionally asks for nickname and folder. Paste Favorite offers quick selection. Keep native Apple keyboard. Provide menu, toolbar and Quick Controls alternatives; do not promise universal website menu support.
+## Library
+Persistent history and saved entries; nickname, editable content, description, tags, pin, favorite, creation and last-used dates. Nested folders with name, icon and color. Search content and metadata; manual, alphabetical, chronological and most-used ordering; list/grid/large cards; move, duplicate and delete. Saved items protected from history cleanup. Default unlimited logical retention, no automatic deletion, deduplication enabled, recent-use sort; allow configurable limits and report storage pressure. Text/URLs/multiline/code first; formatted text and images after testing; files deferred.
+## Storage
+Use versioned local app-container storage with atomic writes and recovery, stable UUIDs and optional fields for migrations. Store large payloads separately from metadata. Preserve across launches, reboot and updates, not guaranteed after uninstall. No external database or subscription. Manual export/import with validation, conflict handling and explicit warnings for sensitive content.
+## Privacy
+Private capture off by default; never capture password/secure fields; avoid automatic capture of suspected sensitive values. Foreground capture opt-in and permission-aware; no polling in background or bypassing paste prompts. Optional separate biometric access gate; do not describe authentication as encryption. Use appropriate iOS file protection. No telemetry or cloud sync. Update privacy documentation before release.
+## Integration
+Prototype UIKit UIEditMenuInteraction and supported WKWebView edit-menu delegate hooks using public APIs. Preserve system actions, selection and focus. Test native address field, input, textarea, contenteditable, iframe and rich editors. Never inject into secure fields. If safe direct insertion cannot be verified, copy selected library item to system pasteboard and instruct user to use native Paste. No private WebKit APIs or mandatory keyboard extension.
+## Acceptance
+Force quit/relaunch, reboot, update, nested folders, nickname search, deduplication, retention protection, import/export, private and password exclusion, denied paste permission, focus and insertion, Unicode/multiline, app lock and existing browser regressions. Verify CI IPA and owner device tests before stable.
