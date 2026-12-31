@@ -29,7 +29,8 @@ extension Browser {
             config.websiteDataStore = .default()
         }
         config.allowsInlineMediaPlayback = true
-        let web = WKWebView(frame: .zero, configuration: config)
+        let web = ClipboardPrototypeWebView(frame: .zero, configuration: config)
+        web.browser = self
         web.uiDelegate = self
         web.navigationDelegate = self
         web.scrollView.panGestureRecognizer.addTarget(self, action: #selector(trackBrowserScroll(_:)))
@@ -72,7 +73,7 @@ extension Browser {
     }
     func select(_ index: Int) {
         cancelAutoHide()
-        if selected != index { if tabs.indices.contains(selected){captureReading(current)};cancelPageTranslation() }
+        if selected != index { clipboardPrototype.reset(); if tabs.indices.contains(selected){captureReading(current)};cancelPageTranslation() }
         selected = index
         applyToolbarVisibility(toolbarVisible)
         for (i, web) in tabs.enumerated() { web.isHidden = i != index }

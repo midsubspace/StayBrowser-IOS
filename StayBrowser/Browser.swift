@@ -31,6 +31,7 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
     var historyDays: Int { max(1, defaults.object(forKey: "historyDays") as? Int ?? 30) }
     let chrome = UIStackView()
     let addressField = UITextField()
+    let clipboardPrototype = ClipboardMenuPrototype()
     let tabButton = UIButton(type: .system)
     let corner = UIView()
     var customGestures: [UIGestureRecognizer] = []
@@ -75,6 +76,7 @@ final class Browser: UIViewController, WKUIDelegate, WKNavigationDelegate, UIGes
         tap.numberOfTapsRequired = 3
         navigationConfiguration.save(defaults)
         setupChrome()
+        NotificationCenter.default.addObserver(self, selector: #selector(resetClipboardPrototype), name: UIApplication.didEnterBackgroundNotification, object: nil)
         corner.backgroundColor = .clear
         corner.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(corner)

@@ -43,6 +43,7 @@ extension Browser {
         chrome.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(chrome)
         NSLayoutConstraint.activate([chrome.leadingAnchor.constraint(equalTo: view.leadingAnchor), chrome.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
+        addressField.delegate = self
         addressField.backgroundColor = UIColor(white: 0.18, alpha: 1)
         addressField.layer.cornerRadius = 20
         addressField.textColor = .white

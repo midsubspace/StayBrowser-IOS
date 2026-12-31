@@ -80,7 +80,7 @@ extension Browser {
             save()
         case .search:
             let a = UIAlertController(title: "Search or address", message: nil, preferredStyle: .alert)
-            a.addTextField { $0.placeholder = "Search or enter URL"; $0.autocapitalizationType = .none }
+            a.addTextField { $0.placeholder = "Search or enter URL"; $0.autocapitalizationType = .none; $0.delegate = self }
             a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
             a.addAction(UIAlertAction(title: "Go", style: .default) { [weak self, weak a] _ in
                 guard let s = self, let input = a?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !input.isEmpty else { return }

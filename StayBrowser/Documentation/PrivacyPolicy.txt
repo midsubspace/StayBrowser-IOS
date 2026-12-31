@@ -16,3 +16,5 @@ Device backups, operating system diagnostics and signing tools may retain inform
 The reviewed storage and navigation code does not show a dedicated developer analytics or account service. See Data collection policy for the audit scope and limitations. This is not a guarantee about third-party websites.
 # 9. Contact and changes
 Report concerns through the repository issue tracker. Do not post private URLs, credentials or personal browsing data publicly. Revised policies will be included in subsequent builds.
+# 1.9 Stage 1 development addendum — December 31, 2026
+The optional prototype saves text only when explicitly selected and requested, in bounded foreground memory. Entries clear on tab switching or app backgrounding; no disk, cloud, telemetry or automatic pasteboard reading is added. Direct insertion sends the chosen text to the focused editable field, where the website may process it. Explicit Copy for manual Paste writes locally to the system pasteboard for up to two minutes. Private tabs and recognized secure fields are excluded; custom website credential fields cannot always be identified. The full persistent library is not implemented.

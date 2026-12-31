@@ -38,6 +38,8 @@ jobs:
         run: |
           swiftc StayBrowser/BrowserStorage.swift StayBrowser/NavigationConfiguration.swift StayBrowser/SearchPreferences.swift StayBrowser/WebsiteFontSettings.swift StayBrowser/WebsiteDarkSettings.swift StayBrowser/ReadingStore.swift Tests/main.swift -o /tmp/staybrowser-storage-tests
           /tmp/staybrowser-storage-tests
+      - name: Run clipboard prototype contract tests
+        run: node Tests/clipboard-prototype.js
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -56,11 +58,11 @@ jobs:
       - name: Package IPA
         run: |
           plist="build/Build/Products/Release-iphoneos/StayBrowser.app/Info.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.8"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "Stable"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Stable"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "1.8"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "8"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.9"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "ClipboardMenu"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Development"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "1.9"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "9"
           test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$plist")" = "26.0"
           for doc in Changelog PlannedFeatures PrivacyPolicy DataCollectionPolicy TermsOfUse KnownIssues Acknowledgments; do
             test -s "build/Build/Products/Release-iphoneos/StayBrowser.app/Documentation/$doc.txt"
@@ -75,6 +77,11 @@ jobs:
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/StayBrowser.app Payload/
           zip -qry StayBrowser.ipa Payload
+          unzip -tq StayBrowser.ipa
+          unzip -p StayBrowser.ipa Payload/StayBrowser.app/Info.plist > /tmp/staybrowser-packaged.plist
+          cmp "$plist" /tmp/staybrowser-packaged.plist
+          unzip -Z1 StayBrowser.ipa > /tmp/staybrowser-archive-files.txt
+          grep -Fxq 'Payload/StayBrowser.app/StayBrowser' /tmp/staybrowser-archive-files.txt
       - uses: actions/upload-artifact@v4
         with:
           name: StayBrowser-iOS

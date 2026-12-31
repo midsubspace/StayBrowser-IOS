@@ -1,8 +1,8 @@
 # Stay Browser roadmap
 ## 1.8 Stable
 Build 95 passed CI on retry and was accepted by the owner. App lock, biometrics, privacy cover and persistent regular-tab back/forward navigation. Current rollback baseline: 593d54858b89efb9811efd7f36305908ff51261a. iOS 26.0 minimum; bundle ID com.midsubspace.staybrowser.
-## 1.9 — Clipboard Library (next)
-1. Prototype public native and WKWebView edit-menu integration early; verify focus and insertion.
+## 1.9 — Clipboard Library (development)
+1. Stage 1 prototype implemented; CI and owner device verification pending. See CLIPBOARD-STAGE1-TEST.md. Persistent history remains Stage 2.
 2. Persistent local clipboard history, deduplication, manual capture and optional foreground capture subject to iOS permissions.
 3. Saved entries, nicknames, descriptions, tags, favorites, pins and usage dates.
 4. Nested folders, icons, colors, moving, sorting, search and customizable list/grid/card layouts.

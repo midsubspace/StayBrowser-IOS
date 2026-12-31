@@ -2,7 +2,7 @@
 Full-screen iOS browser with persistent tabs.
 ## Release status
 1.8 Stable — GitHub Actions build 95 passed and owner accepted. iOS 26.0+. Bundle ID: `com.midsubspace.staybrowser`.
-Next: 1.9 Clipboard Library. Settings UI overhaul deferred to 2.0.
+Current development: 1.9 Stage 1 — Clipboard Menu Prototype (Development; CI and owner device verification pending). Settings UI overhaul deferred to 2.0.
 ## Documentation
 - [Roadmap](ROADMAP.md)
 - [Feature design](DESIGN.md)
@@ -10,4 +10,4 @@ Next: 1.9 Clipboard Library. Settings UI overhaul deferred to 2.0.
 - [Notion development roadmap](https://app.notion.com/p/43139b3335278147b38eeeedab737abf)
 - [Builds](https://github.com/midsubspace/StayBrowser-IOS/actions)
 - [Public website](https://midsubspace.github.io/StayBrowser-IOS/)
-Clipboard development has not started. Historical translation limitations and other known issues are tracked in bundled documentation.
+Stage 1 prototype implemented; not a stable release. See [device test checklist](CLIPBOARD-STAGE1-TEST.md). Historical translation limitations and other known issues are tracked in bundled documentation.
