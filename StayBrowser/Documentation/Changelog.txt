@@ -1,3 +1,5 @@
+Owner decision: Aeternum is iPhone-only; remove native iPad targeting and verify device family before TestFlight upload.
+
 TestFlight candidate: corrected Apple 90474 by declaring supported iPhone/iPad orientations; signed IPA verification now checks them. Upload and device rotation testing pending.
 
 # 1.9 | Development | Aeternum branding and signed TestFlight workflow | January 1, 2027

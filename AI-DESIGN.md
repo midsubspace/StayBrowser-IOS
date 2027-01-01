@@ -39,3 +39,5 @@ Baseline owner-accepted unsigned Build 102, iOS 26+, version 1.9. Keep repo, Xco
 
 ## TestFlight run 4 rejection
 Apple 90474: missing iPad orientations. Added explicit iPhone and all four iPad orientations and signed IPA preflight assertions. Signing and authentication passed. Apple warning 90725 requires iOS 27 SDK starting April 2027; plan SDK upgrade before deadline. Rotation and multitasking need device testing. Unsigned workflow is manual-only.
+
+Owner decision: iPhone-only distribution supersedes the previous iPad orientation fix. TARGETED_DEVICE_FAMILY=1; retain iPhone portrait and landscape orientations. Signed IPA preflight checks UIDeviceFamily=[1]. iPad compatibility mode may still be offered by Apple.
