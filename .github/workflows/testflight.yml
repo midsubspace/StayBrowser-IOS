@@ -1,0 +1,228 @@
+name: Sign and upload Aeternum to TestFlight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aeternum-testflight
+  cancel-in-progress: false
+jobs:
+  testflight:
+    name: Validate, sign and upload to TestFlight only
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          xcode="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+          choices=[]
+          for p in Path('/Applications').glob('Xcode*.app'):
+              if not (p/'Contents/Developer/usr/bin/xcodebuild').exists(): continue
+              m=re.search(r'26(?:[._]\d+)*',p.name)
+              if m: choices.append((tuple(map(int,m[0].replace('_','.').split('.'))),str(p)))
+          if not choices: raise SystemExit('Xcode 26 not available on runner')
+          print(max(choices)[1]+'/Contents/Developer')
+          PY
+          )"
+          echo "DEVELOPER_DIR=$xcode" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$xcode" xcodebuild -version
+      - name: Validate source identity and build number
+        run: |
+          set -euo pipefail
+          node Tests/branding-identity.js
+          test "$GITHUB_RUN_NUMBER" -ge 1
+          # The unsigned baseline reached GitHub build 102 before the new workflow.
+          echo "AETERNUM_BUILD_NUMBER=$((102 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: Generate project and retained app icon
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          brew install librsvg
+          mkdir -p StayBrowser/Assets.xcassets/AppIcon.appiconset Generated
+          rsvg-convert -w 1024 -h 1024 Branding/icon.svg -o StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          sips -s format jpeg StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png --out "$RUNNER_TEMP/icon.jpg"
+          sips -s format png "$RUNNER_TEMP/icon.jpg" --out StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          echo '{"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/Contents.json
+          echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/AppIcon.appiconset/Contents.json
+          xcodegen generate
+      - name: Install certificate and strictly validate distribution profile
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          signing="$RUNNER_TEMP/aeternum-signing"
+          mkdir -p "$signing"
+          python3 - <<'PY'
+          import os,base64,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'aeternum-signing'
+          if os.environ.get('APPLE_TEAM_ID')!='H8J66896WZ':
+              raise SystemExit('APPLE_TEAM_ID secret is not the expected developer team')
+          if not os.environ.get('P12_PASSWORD'): raise SystemExit('Missing P12_PASSWORD')
+          for key,filename in [('BUILD_CERTIFICATE_BASE64','distribution.p12'),('BUILD_PROVISION_PROFILE_BASE64','app.mobileprovision')]:
+              try:
+                  raw=base64.b64decode(''.join(os.environ[key].split()),validate=True)
+                  if not raw: raise ValueError()
+              except (KeyError,ValueError):
+                  raise SystemExit('Missing or invalid Base64 signing secret: '+key)
+              (root/filename).write_bytes(raw)
+          PY
+          keychain="$signing/signing.keychain-db"
+          password="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$signing/distribution.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+          security find-identity -v -p codesigning "$keychain" > "$signing/identities.txt"
+          grep -q 'Apple Distribution' "$signing/identities.txt" || { echo "Distribution certificate missing"; exit 1; }
+          security cms -D -i "$signing/app.mobileprovision" > "$signing/app.plist"
+          python3 - <<'PY'
+          import datetime,hashlib,os,plistlib,re,uuid
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'aeternum-signing'
+          p=plistlib.loads((root/'app.plist').read_bytes())
+          team=os.environ['APPLE_TEAM_ID']
+          ent=p['Entitlements']
+          uuid.UUID(p['UUID'])
+          assert p.get('Name')=='Stay Browser App Store','Unexpected profile name'
+          assert team in p['TeamIdentifier'],'Wrong team'
+          assert ent.get('application-identifier')==team+'.com.midsubspace.staybrowser','Wrong app identifier'
+          assert ent.get('com.apple.developer.team-identifier',team)==team,'Wrong entitlement team'
+          assert not ent.get('get-task-allow',False),'Development profile rejected'
+          assert 'ProvisionedDevices' not in p and not p.get('ProvisionsAllDevices',False),'Non-App Store profile rejected'
+          expires=p['ExpirationDate'].replace(tzinfo=datetime.timezone.utc)
+          assert expires>datetime.datetime.now(datetime.timezone.utc),'Profile expired'
+          fingerprints={hashlib.sha1(cert).hexdigest().upper() for cert in p['DeveloperCertificates']}
+          imported=set(re.findall(r'\b[0-9A-F]{40}\b',(root/'identities.txt').read_text()))
+          assert fingerprints.intersection(imported),'Profile certificate does not match imported P12'
+          for rel in ('Library/MobileDevice/Provisioning Profiles','Library/Developer/Xcode/UserData/Provisioning Profiles'):
+              destination=Path.home()/rel
+              destination.mkdir(parents=True,exist_ok=True)
+              (destination/(p['UUID']+'.mobileprovision')).write_bytes((root/'app.mobileprovision').read_bytes())
+          with (root/'ExportOptions.plist').open('wb') as output:
+              plistlib.dump({'method':'app-store-connect','destination':'export','signingStyle':'manual',
+              'teamID':team,'signingCertificate':'Apple Distribution',
+              'provisioningProfiles':{'com.midsubspace.staybrowser':p['Name']},
+              'manageAppVersionAndBuildNumber':False,'stripSwiftSymbols':True},output)
+          print('Exact App Store provisioning profile, certificate, team and entitlements verified')
+          PY
+          rm -f "$signing/distribution.p12"
+      - name: Archive and export signed Aeternum
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project StayBrowser.xcodeproj -scheme StayBrowser \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Aeternum.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/AeternumSignedBuild" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$AETERNUM_BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="Stay Browser App Store" \
+            archive
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Aeternum.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/aeternum-signing/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/AeternumExport"
+      - name: Verify actual IPA signature, entitlements, identity and export declaration
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          ipa="$RUNNER_TEMP/AeternumExport/StayBrowser.ipa"
+          test -f "$ipa" || { echo "Expected signed IPA not exported"; exit 1; }
+          unzip -tq "$ipa"
+          mkdir -p "$RUNNER_TEMP/AeternumVerify"
+          ditto -x -k "$ipa" "$RUNNER_TEMP/AeternumVerify"
+          app="$RUNNER_TEMP/AeternumVerify/Payload/StayBrowser.app"
+          test -s "$app/StayBrowser"
+          codesign --verify --deep --strict "$app"
+          codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/AeternumEntitlements.plist" 2>/dev/null
+          python3 - <<'PY'
+          import os,plistlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          app=root/'AeternumVerify/Payload/StayBrowser.app'
+          info=plistlib.loads((app/'Info.plist').read_bytes())
+          ent=plistlib.loads((root/'AeternumEntitlements.plist').read_bytes())
+          team=os.environ['APPLE_TEAM_ID']
+          assert info['CFBundleIdentifier']=='com.midsubspace.staybrowser'
+          assert info['CFBundleDisplayName']=='Aeternum'
+          assert info['CFBundleName']=='Aeternum Browser'
+          assert info['CFBundleShortVersionString']=='1.9'
+          assert info['CFBundleVersion']==os.environ['AETERNUM_BUILD_NUMBER']
+          assert info.get('ITSAppUsesNonExemptEncryption') is False
+          assert ent.get('application-identifier')==team+'.com.midsubspace.staybrowser'
+          assert ent.get('com.apple.developer.team-identifier')==team
+          assert not ent.get('get-task-allow',False)
+          assert not ent.get('com.apple.security.application-groups',[]),'Unexpected App Group'
+          print('Verified signed IPA, team, brand, build number and export compliance declaration')
+          PY
+      - name: Upload signed IPA to App Store Connect / TestFlight only
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64,binascii,os,re,subprocess,tempfile,uuid
+          from pathlib import Path
+          key_id=os.environ['APP_STORE_CONNECT_KEY_ID'].strip().lstrip('\ufeff')
+          issuer=os.environ['APP_STORE_CONNECT_ISSUER_ID'].strip().lstrip('\ufeff')
+          if not re.fullmatch(r'[A-Z0-9]{10}',key_id): raise SystemExit('Invalid API key ID format')
+          try: issuer=str(uuid.UUID(issuer))
+          except ValueError: raise SystemExit('Invalid App Store Connect issuer UUID')
+          key=os.environ.pop('APP_STORE_CONNECT_API_KEY').strip().lstrip('\ufeff')
+          key=key.replace('\\r\\n','\n').replace('\\n','\n')
+          if not key.startswith('-----BEGIN PRIVATE KEY-----'):
+              try: key=base64.b64decode(''.join(key.split()),validate=True).decode('utf-8-sig').strip()
+              except (UnicodeError,ValueError,binascii.Error): raise SystemExit('API key must be a P8 private key or Base64 of one')
+          if not key.startswith('-----BEGIN PRIVATE KEY-----') or not key.endswith('-----END PRIVATE KEY-----'):
+              raise SystemExit('Invalid private key PEM framing')
+          with tempfile.TemporaryDirectory(prefix='aeternum-key-',dir=os.environ['RUNNER_TEMP']) as key_dir:
+              p=Path(key_dir)/('AuthKey_'+key_id+'.p8')
+              p.write_text(key+'\n')
+              p.chmod(0o600)
+              checked=subprocess.run(['openssl','pkey','-in',str(p),'-noout','-check'],
+                  stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              if checked.returncode: raise SystemExit('Invalid P8 private key')
+              env=os.environ.copy()
+              env['API_PRIVATE_KEYS_DIR']=key_dir
+              ipa=str(Path(os.environ['RUNNER_TEMP'])/'AeternumExport/StayBrowser.ipa')
+              result=subprocess.run(['xcrun','altool','--upload-app','--type','ios','--file',ipa,
+                  '--apiKey',key_id,'--apiIssuer',issuer],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+              if result.returncode:
+                  # Avoid printing raw authentication or account diagnostics from third-party tools.
+                  raise SystemExit('App Store Connect upload failed; check app record, API key permissions, and Apple account agreements')
+              print('App Store Connect accepted the signed TestFlight upload request. Processing and installability require App Store Connect and device verification.')
+          PY
+      - name: Delete ephemeral signing files and keychain
+        if: always()
+        run: |
+          signing="$RUNNER_TEMP/aeternum-signing"
+          if [ -f "$signing/signing.keychain-db" ]; then
+            security delete-keychain "$signing/signing.keychain-db" >/dev/null 2>&1 || true
+          fi
+          if [ -f "$signing/app.plist" ]; then
+            profile=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$signing/app.plist" 2>/dev/null || true)
+            if [ -n "$profile" ]; then
+              rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$profile.mobileprovision" \
+                "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$profile.mobileprovision"
+            fi
+          fi
+          rm -rf "$signing"
