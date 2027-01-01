@@ -1,7 +1,7 @@
 # 1. Scope and acceptance
-Effective December 9, 2026; revised December 10, 2026 for version 1.6. Proposed project terms for Stay Browser by Midsubspace. These terms are not lawyer-reviewed.
+Effective December 9, 2026; revised December 10, 2026 for version 1.6. Proposed project terms for Aeternum Browser by MidSubSpace. These terms are not lawyer-reviewed.
 # 2. Use of the software
-Stay Browser is an experimental personal browsing application. Use it lawfully and respect website terms, intellectual property and other applicable rights. No permission to access restricted systems is granted.
+Aeternum Browser is an experimental personal browsing application. Use it lawfully and respect website terms, intellectual property and other applicable rights. No permission to access restricted systems is granted.
 # 3. Availability and compatibility
 Development builds may contain defects, change without notice or cease to work. iOS versions, WebKit behavior, signing requirements and third-party websites affect availability. No guarantee of continuous service or compatibility is made.
 # 4. Data and backups
@@ -16,3 +16,5 @@ Project and third-party rights remain with their respective owners. Source avail
 To the extent permitted by applicable law, the software is provided as is and as available, without warranties of fitness, uninterrupted operation or error-free performance. To the extent permitted by law, the developer is not responsible for indirect or consequential losses arising from use. Nothing in these terms excludes rights or liabilities that cannot lawfully be excluded.
 # 9. Changes and contact
 Updated terms may accompany future builds. Questions and defects can be reported through the GitHub repository. Avoid including sensitive information in public issues.
+# Rebrand clarification (January 1, 2027)
+Aeternum Browser is formerly known as Stay Browser. Beta TestFlight distribution does not constitute a public App Store release.

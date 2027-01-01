@@ -14,3 +14,6 @@ Keyboard accessory where supported; optional share extension and optional system
 Bookmark tags, import/export, trash, recovery, backups and duplicate management; privacy controls, history disabling, browsing-data and cookie management; per-site CSS/JavaScript, content blocking, user agent, themes and update checker; reader mode, downloads, accessibility, automatic scrolling, find on page, pull to refresh and unified reading controls. Files in clipboard are future scope. Silent/Focus controls and favicon/group-hover work remain deferred. No automatic cloud backup commitment.
 ## Policy
 No paid services or private Apple APIs. Plans are not release promises. Preserve stable rollback, existing data and bundle identity; require CI and owner device acceptance before stable designation.
+
+# Current Aeternum development priority
+The next milestone after TestFlight signing and device testing is the previously planned Settings UI overhaul 2.0. All prior planned features remain on the roadmap. No changes to underlying storage identifiers or data model are planned.

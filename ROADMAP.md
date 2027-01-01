@@ -1,4 +1,4 @@
-# Stay Browser roadmap
+# Aeternum Browser roadmap
 ## 1.8 Stable
 Build 95 passed CI on retry and was accepted by the owner. App lock, biometrics, privacy cover and persistent regular-tab back/forward navigation. Current rollback baseline: 593d54858b89efb9811efd7f36305908ff51261a. iOS 26.0 minimum; bundle ID com.midsubspace.staybrowser.
 ## 1.9 — Clipboard Library (development)
@@ -14,3 +14,9 @@ Keyboard accessory where supported; optional share extension and optional system
 Bookmark tags, import/export, trash, recovery, backups and duplicate management; privacy controls, history disabling, browsing-data and cookie management; per-site CSS/JavaScript, content blocking, user agent, themes and update checker; reader mode, downloads, accessibility, automatic scrolling, find on page, pull to refresh and unified reading controls. Files in clipboard are future scope. Silent/Focus controls and favicon/group-hover work remain deferred. No automatic cloud backup commitment.
 ## Policy
 No paid services or private Apple APIs. Plans are not release promises. Preserve stable rollback, existing data and bundle identity; require CI and owner device acceptance before stable designation.
+
+## January 1, 2027: Aeternum Browser rebrand and TestFlight
+User-facing name Aeternum Browser, Home Screen Aeternum, developer MidSubSpace, subtitle Always where you left off. The GitHub repository and `com.midsubspace.staybrowser` are unchanged. Existing keys, cookies, local files, clipboard library paths, App Lock service and browser sessions retain their identifiers. New normal homepage fallback is `https://duckduckgo.com/`; saved homepage values are never overwritten. The old icon artwork is temporarily retained until a new icon is approved. An independent, manually triggered TestFlight workflow uses Apple Distribution certificate and profile; unsigned Sideloadly builds continue. Signing transition can lock out preexisting app-lock credentials and may prevent in-place upgrades. Disable the old app lock and export data before attempting. Do not uninstall without a verified migration. Stable/production status requires device acceptance; no public review submission.
+
+## 2.0 Settings UI overhaul (after TestFlight acceptance)
+Continue planned settings improvements and all earlier deferred features, including clipboard improvements, from the existing roadmap. Do not reset the development plan or version numbering.

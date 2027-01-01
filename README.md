@@ -1,13 +1,32 @@
-# StayBrowser-IOS
-Full-screen iOS browser with persistent tabs.
-## Release status
-1.8 Stable — GitHub Actions build 95 passed and owner accepted. iOS 26.0+. Bundle ID: `com.midsubspace.staybrowser`.
-Current development: 1.9 Stage 2 — Persistent Clipboard Library (Development). Settings UI overhaul deferred to 2.0.
-## Documentation
+# Aeternum Browser
+
+**Always where you left off.** An iOS browser by **MidSubSpace**, formerly Stay Browser.
+
+| App Store name | Aeternum Browser |
+|---|---|
+| Home Screen label | Aeternum |
+| Subtitle | Always where you left off |
+| SKU | `aeternum-browser-ios` |
+| Team ID | `H8J66896WZ` |
+| Permanent bundle ID | `com.midsubspace.staybrowser` |
+| Repository | `midsubspace/StayBrowser-IOS` |
+| Minimum iOS | 26.0 |
+| Accepted baseline | 1.9, GitHub unsigned Build 102 |
+| Next status | Aeternum 1.9 experimental signed TestFlight |
+
+The iOS default homepage for new users is DuckDuckGo. Previously saved homepages, tabs, sessions, cookies, bookmarks, history, clipboard entries and settings are not intentionally cleared or renamed.
+
+The existing [unsigned IPA workflow](.github/workflows/build-ios.yml) remains for Sideloadly. The [separate signed TestFlight workflow](.github/workflows/testflight.yml) is manually triggered after creating the App Store Connect record. It never submits the app to public App Store review.
+
+**Before using TestFlight:** read [Signing transition risks](SIGNING-MIGRATION.md). Installing a different Team ID over Sideloadly is not guaranteed to work; previous Keychain App Lock credentials may become inaccessible. **Do not uninstall your sideloaded installation.**
+
+## Documents
 - [Roadmap](ROADMAP.md)
-- [Feature design](DESIGN.md)
-- [AI implementation instructions](AI-DESIGN.md)
-- [Notion development roadmap](https://app.notion.com/p/43139b3335278147b38eeeedab737abf)
+- [Design and implementation](DESIGN.md)
+- [AI coding handoff](AI-DESIGN.md)
+- [Signing and data migration](SIGNING-MIGRATION.md)
+- [App Store Connect / TestFlight setup](TESTFLIGHT-SETUP.md)
+- [App Store support and privacy pages](https://midsubspace.github.io/StayBrowser-IOS/)
 - [Builds](https://github.com/midsubspace/StayBrowser-IOS/actions)
-- [Public website](https://midsubspace.github.io/StayBrowser-IOS/)
-Stage 1 menu/insertion accepted on owner device; Stage 2 Build 99 CI passed and owner confirmed history; Build 101 clipboard compatibility accepted by owner; website text size/appearance follow-up in development. See [Stage 2 test checklist](CLIPBOARD-STAGE2-TEST.md). Historical translation limitations and other known issues are tracked in bundled documentation.
+
+Existing planned features are preserved. No paid services beyond the existing Apple Developer membership.
