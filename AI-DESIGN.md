@@ -41,3 +41,7 @@ Baseline owner-accepted unsigned Build 102, iOS 26+, version 1.9. Keep repo, Xco
 Apple 90474: missing iPad orientations. Added explicit iPhone and all four iPad orientations and signed IPA preflight assertions. Signing and authentication passed. Apple warning 90725 requires iOS 27 SDK starting April 2027; plan SDK upgrade before deadline. Rotation and multitasking need device testing. Unsigned workflow is manual-only.
 
 Owner decision: iPhone-only distribution supersedes the previous iPad orientation fix. TARGETED_DEVICE_FAMILY=1; retain iPhone portrait and landscape orientations. Signed IPA preflight checks UIDeviceFamily=[1]. iPad compatibility mode may still be offered by Apple.
+
+
+## 1.9.1 experimental: Icon customization
+Owner confirmed TestFlight 1.9 (107) installed over sideloaded app with all data including clipboard history retained. New vector ouroboros compass icon family: Gold default, seven alternate colors, Appearance previews, native iOS icon switching. Vector artwork is an approximation of the generated mockups, not the original raster artwork. TestFlight and unsigned workflows remain manual. Settings overhaul remains planned. Device testing pending.

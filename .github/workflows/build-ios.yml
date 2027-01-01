@@ -50,12 +50,7 @@ jobs:
         run: |
           brew install xcodegen
           brew install librsvg
-          mkdir -p StayBrowser/Assets.xcassets/AppIcon.appiconset
-          rsvg-convert -w 1024 -h 1024 Branding/icon.svg -o StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-          sips -s format jpeg StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png --out /tmp/icon.jpg
-          sips -s format png /tmp/icon.jpg --out StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-          echo '{"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/Contents.json
-          echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/AppIcon.appiconset/Contents.json
+          bash Branding/generate-icons.sh
           mkdir -p Generated
           xcodegen generate
       - name: Compile unsigned application
@@ -64,10 +59,10 @@ jobs:
       - name: Package IPA
         run: |
           plist="build/Build/Products/Release-iphoneos/StayBrowser.app/Info.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.9"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "AeternumTestFlight"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.9.1"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "IconCustomization"
           test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Development"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "1.9"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "1.9.1"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "9"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = "Aeternum"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$plist")" = "Aeternum Browser"

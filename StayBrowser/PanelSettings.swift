@@ -98,6 +98,7 @@ extension Panel {
         case "General":
             stack.addArrangedSubview(button("Change homepage", "house") { [weak self] in self?.changeHome() })
         case "Appearance":
+            renderAppIconChoices()
             stack.addArrangedSubview(button(browser.showStatus ? "Status bar: On" : "Status bar: Off", "iphone") { [weak self] in
                 guard let s = self else { return }
                 s.browser.defaults.set(!s.browser.showStatus, forKey: "showStatus")

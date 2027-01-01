@@ -20,3 +20,7 @@ User-facing name Aeternum Browser, Home Screen Aeternum, developer MidSubSpace, 
 
 ## 2.0 Settings UI overhaul (after TestFlight acceptance)
 Continue planned settings improvements and all earlier deferred features, including clipboard improvements, from the existing roadmap. Do not reset the development plan or version numbering.
+
+
+## 1.9.1 experimental: Icon customization
+Owner confirmed TestFlight 1.9 (107) installed over sideloaded app with all data including clipboard history retained. New vector ouroboros compass icon family: Gold default, seven alternate colors, Appearance previews, native iOS icon switching. Vector artwork is an approximation of the generated mockups, not the original raster artwork. TestFlight and unsigned workflows remain manual. Settings overhaul remains planned. Device testing pending.

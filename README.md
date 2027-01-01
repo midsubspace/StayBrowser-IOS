@@ -30,3 +30,7 @@ The existing [unsigned IPA workflow](.github/workflows/build-ios.yml) remains fo
 - [Builds](https://github.com/midsubspace/StayBrowser-IOS/actions)
 
 Existing planned features are preserved. No paid services beyond the existing Apple Developer membership.
+
+
+## 1.9.1 experimental: Icon customization
+Owner confirmed TestFlight 1.9 (107) installed over sideloaded app with all data including clipboard history retained. New vector ouroboros compass icon family: Gold default, seven alternate colors, Appearance previews, native iOS icon switching. Vector artwork is an approximation of the generated mockups, not the original raster artwork. TestFlight and unsigned workflows remain manual. Settings overhaul remains planned. Device testing pending.

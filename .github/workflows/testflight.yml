@@ -44,12 +44,7 @@ jobs:
           set -euo pipefail
           brew install xcodegen
           brew install librsvg
-          mkdir -p StayBrowser/Assets.xcassets/AppIcon.appiconset Generated
-          rsvg-convert -w 1024 -h 1024 Branding/icon.svg -o StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-          sips -s format jpeg StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png --out "$RUNNER_TEMP/icon.jpg"
-          sips -s format png "$RUNNER_TEMP/icon.jpg" --out StayBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-          echo '{"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/Contents.json
-          echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > StayBrowser/Assets.xcassets/AppIcon.appiconset/Contents.json
+          bash Branding/generate-icons.sh
           xcodegen generate
       - name: Install certificate and strictly validate distribution profile
         env:
@@ -169,7 +164,8 @@ jobs:
           assert info['CFBundleIdentifier']=='com.midsubspace.staybrowser'
           assert info['CFBundleDisplayName']=='Aeternum'
           assert info['CFBundleName']=='Aeternum Browser'
-          assert info['CFBundleShortVersionString']=='1.9'
+          assert info['CFBundleShortVersionString']=='1.9.1'
+          assert set(info['CFBundleIcons']['CFBundleAlternateIcons']) == {'IconSapphire','IconAmethyst','IconEmerald','IconCrimson','IconPlatinum','IconRoseGold','IconObsidian'}, 'Alternate icon registration missing'
           assert info['CFBundleVersion']==os.environ['AETERNUM_BUILD_NUMBER']
           assert info.get('ITSAppUsesNonExemptEncryption') is False
           assert info.get('UIDeviceFamily') == [1], 'Expected iPhone-only device family'

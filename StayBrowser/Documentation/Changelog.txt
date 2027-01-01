@@ -83,3 +83,7 @@ Build 74 passed and owner accepted reading positions, sizing, desktop mode and S
 
 # Version 1.7 stable — December 11, 2026
 Release candidate build 76 passed CI and was accepted by the owner. Includes website fonts, on-device translation, website dark mode, reading positions, text scaling, page zoom, desktop browsing and Settings navigation fixes. Stable package awaits CI and installation verification.
+
+
+## 1.9.1 experimental: Icon customization
+Owner confirmed TestFlight 1.9 (107) installed over sideloaded app with all data including clipboard history retained. New vector ouroboros compass icon family: Gold default, seven alternate colors, Appearance previews, native iOS icon switching. Vector artwork is an approximation of the generated mockups, not the original raster artwork. TestFlight and unsigned workflows remain manual. Settings overhaul remains planned. Device testing pending.
