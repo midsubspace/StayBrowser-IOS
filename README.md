@@ -10,4 +10,4 @@ Current development: 1.9 Stage 2 — Persistent Clipboard Library (Development).
 - [Notion development roadmap](https://app.notion.com/p/43139b3335278147b38eeeedab737abf)
 - [Builds](https://github.com/midsubspace/StayBrowser-IOS/actions)
 - [Public website](https://midsubspace.github.io/StayBrowser-IOS/)
-Stage 1 menu/insertion accepted on owner device; Stage 2 combined library requires device testing. See [Stage 2 test checklist](CLIPBOARD-STAGE2-TEST.md). Historical translation limitations and other known issues are tracked in bundled documentation.
+Stage 1 menu/insertion accepted on owner device; Stage 2 Build 99 CI passed and owner confirmed history; long-press regression fix awaiting device retest. See [Stage 2 test checklist](CLIPBOARD-STAGE2-TEST.md). Historical translation limitations and other known issues are tracked in bundled documentation.

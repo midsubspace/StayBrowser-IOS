@@ -36,4 +36,13 @@ f=field("text"); run("probe"); assert.equal(run("insert","a\nb"),"blocked");
 f=field("text"); run("probe"); f.cancel=true; assert.equal(run("insert","X"),"blocked");
 f=field("text"); run("probe"); assert.equal(run("copy"),"ok"); assert.equal(f.value,"abc");
 f=document.activeElement=new Area(); assert.equal(run("probe"),"selection-multiline"); assert.equal(run("insert","a\nb"),"ok");
+// Caret-only menus must remain usable even without a selection.
+f=field("text"); f.selectionStart=1; f.selectionEnd=1;
+assert.equal(run("probe"),"caret"); assert.equal(run("insert","X"),"ok"); assert.equal(f.value,"aXbc");
+f=field("text"); f.selectionStart=1; f.selectionEnd=1;
+assert.equal(run("probe"),"caret"); assert.equal(run("manage"),"ok"); assert.equal(f.value,"abc");
+f=field("text"); f.selectionStart=1; f.selectionEnd=1;
+assert.equal(run("probe"),"caret"); assert.equal(run("save"),"blocked");
+f=field("password"); assert.equal(run("probe"),"blocked"); assert.equal(run("manage"),"blocked");
+f=field("text"); run("probe"); f.disabled=true; assert.equal(run("manage"),"blocked");
 console.log("Clipboard prototype JavaScript contract checks passed.");

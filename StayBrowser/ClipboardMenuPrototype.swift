@@ -41,27 +41,40 @@ final class ClipboardMenuPrototype: ObservableObject {
     func menuElements(canSave: Bool, multiline: Bool = true, insert: @escaping (ClipEntry) -> Void,
                       copy: @escaping (ClipEntry) -> Void, save: @escaping () -> Void,
                       manage: @escaping () -> Void) -> [UIMenuElement] {
-        guard available else {
-            return [UIAction(title: "Clipboard Library", image: UIImage(systemName: "clipboard")) { _ in manage() }]
+        // Keep the Build 97 edit-menu shape: a shallow library submenu containing
+        // actual leaf actions, plus at least one top-level leaf even on an empty
+        // library. Some native edit-menu presentations omit nested-only groups.
+        let manageAction = { (title: String) in
+            UIAction(title: title, image: UIImage(systemName: "clipboard")) { _ in manage() }
         }
+        guard available else { return [manageAction("Clipboard Library")] }
         let recent = state.ordered(state.entries, by: "Recent")
-        func actions(_ entries: [ClipEntry], copying: Bool = false) -> [UIMenuElement] {
-            entries.prefix(20).map { entry in
-                UIAction(title: entry.title, attributes: !copying && !multiline && entry.text.contains(where: { $0.isNewline }) ? .disabled : []) { [weak self] _ in
-                    guard let current = self?.state.entries.first(where: { $0.id == entry.id }), current == entry else { return }
-                    if copying { copy(current) } else { insert(current) }
-                }
+        func compatible(_ entry: ClipEntry) -> Bool {
+            multiline || !entry.text.contains(where: { $0.isNewline })
+        }
+        func action(_ entry: ClipEntry, title: String? = nil, copying: Bool = false) -> UIAction {
+            UIAction(title: title ?? entry.title,
+                     attributes: !copying && !compatible(entry) ? .disabled : []) { [weak self] _ in
+                guard let current = self?.state.entries.first(where: { $0.id == entry.id }), current == entry else { return }
+                if copying { copy(current) } else { insert(current) }
             }
         }
-        var children: [UIMenuElement] = [
-            UIAction(title: "Manage Library", image: UIImage(systemName: "list.bullet")) { _ in manage() }
-        ]
-        if !recent.isEmpty {
-            children.append(UIMenu(title: "Recent", children: actions(recent)))
-            let favorites = recent.filter(\.favorite)
+        func actions(_ entries: [ClipEntry], copying: Bool = false) -> [UIMenuElement] {
+            entries.prefix(20).map { action($0, copying: copying) }
+        }
+        let favorites = recent.filter(\.favorite)
+        var items: [UIMenuElement] = []
+        if recent.isEmpty {
+            // An empty library must still be visible and accessible from the menu.
+            items.append(manageAction("Clipboard Library"))
+        } else {
+            // Direct entries first, matching the accepted Stage 1 prototype.
+            var children = actions(recent)
+            children.append(UIMenu(title: "Copy for manual Paste", children: actions(recent, copying: true)))
+            children.append(manageAction("Manage Library"))
+            if !favorites.isEmpty { children.append(UIMenu(title: "Favorites", children: actions(favorites))) }
             let pinned = recent.filter(\.pinned)
             let saved = recent.filter(\.saved)
-            if !favorites.isEmpty { children.append(UIMenu(title: "Favorites", children: actions(favorites))) }
             if !pinned.isEmpty { children.append(UIMenu(title: "Pinned", children: actions(pinned))) }
             if !saved.isEmpty { children.append(UIMenu(title: "Saved", children: actions(saved))) }
             let folderMenus: [UIMenuElement] = state.folders.prefix(20).compactMap { folder in
@@ -69,11 +82,18 @@ final class ClipboardMenuPrototype: ObservableObject {
                 return contents.isEmpty ? nil : UIMenu(title: state.folderPath(folder.id), children: actions(contents))
             }
             if !folderMenus.isEmpty { children.append(UIMenu(title: "Folders", children: folderMenus)) }
-            children.append(UIMenu(title: "Copy for manual Paste", children: actions(recent, copying: true)))
+            items.append(UIMenu(title: "Clipboard Library", image: UIImage(systemName: "clipboard"), children: children))
+
+            // A top-level leaf (not a nested menu) is always available in the
+            // populated case; prefer a compatible favorite, otherwise a recent entry.
+            if let favorite = favorites.first(where: compatible) {
+                items.append(action(favorite, title: "Paste Favorite"))
+            } else if let entry = recent.first(where: compatible) {
+                items.append(action(entry, title: "Paste Recent"))
+            } else {
+                items.append(manageAction("Manage Clipboard Library"))
+            }
         }
-        var items: [UIMenuElement] = [UIMenu(title: "Clipboard Library", image: UIImage(systemName: "clipboard"), children: children)]
-        let favorites = recent.filter(\.favorite)
-        if !favorites.isEmpty { items.append(UIMenu(title: "Paste Favorite", image: UIImage(systemName: "star"), children: actions(favorites))) }
         if canSave { items.append(UIAction(title: "Save to Clipboard Library", image: UIImage(systemName: "plus.rectangle")) { _ in save() }) }
         return items
     }
@@ -166,7 +186,12 @@ final class ClipboardPrototypeWebView: WKWebView {
             }
         }
         let section = UIMenu(title: "", options: .displayInline, children: [deferred])
-        builder.insertSibling(section, afterMenu: .standardEdit)
+        if builder.menu(for: .standardEdit) != nil {
+            builder.insertSibling(section, afterMenu: .standardEdit)
+        } else {
+            // Some caret-only/system edit menus omit the standard edit group.
+            builder.insertChild(section, atEndOfMenu: .root)
+        }
     }
     private func clipboardElements() async -> [UIMenuElement] {
         guard eligible, let browser else { return [] }

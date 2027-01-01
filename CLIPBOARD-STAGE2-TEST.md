@@ -8,3 +8,6 @@ Build status: Development; CI and owner device validation pending. Install over 
 - Verify private tab cannot access manager or capture/insert; password/OTP and credential fields remain excluded. Confirm no automatic pasteboard access and Apple keyboard remains. App Lock cover, regular cookies, tabs, back/forward and other controls continue working.
 - Test main menu, customizable toolbar tap/hold, Quick Controls. Record iOS version, build, failures and screenshot if applicable.
 - CI runs existing storage tests, persistent clipboard model tests, existing mock WebKit contract tests, Swift compilation and unsigned IPA metadata/archive verification.
+
+## Build 99 long-press regression retest
+Use the same normal website and ordinary text box that worked in Build 97. Test caret-only long press and selected-text menu; check Clipboard Library, direct recent entries, Paste Recent/Favorite and Save to Clipboard Library. Test empty library separately without deleting real history (e.g. a disposable test install). Check native Search/address field, textarea, and exclusions. Owner confirmation pending.
