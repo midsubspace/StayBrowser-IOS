@@ -106,7 +106,7 @@ final class AppLock {
         guard c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else { completion(false); return }
         context?.invalidate(); context = c
         let token = generation
-        c.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Unlock Stay Browser") { success, _ in
+        c.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Unlock Aeternum Browser") { success, _ in
             DispatchQueue.main.async {
                 guard self.generation == token, self.context === c, self.shield != nil else { return }
                 self.context = nil
@@ -123,7 +123,7 @@ final class LockScreen: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .black
         let stack = UIStackView(); stack.axis = .vertical; stack.spacing = 16; stack.translatesAutoresizingMaskIntoConstraints = false
-        let label = UILabel(); label.text = "Stay Browser locked"; label.textColor = .white; label.textAlignment = .center
+        let label = UILabel(); label.text = "Aeternum Browser locked"; label.textColor = .white; label.textAlignment = .center
         let field = UITextField(); field.isSecureTextEntry = true; field.borderStyle = .roundedRect; field.placeholder = "PIN or password"; field.textContentType = .password; field.autocorrectionType = .no; field.autocapitalizationType = .none
         let message = UILabel(); message.textColor = .white; message.numberOfLines = 0
         let unlock = UIButton(type: .system); unlock.setTitle("Unlock", for: .normal)

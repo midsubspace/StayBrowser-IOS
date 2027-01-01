@@ -34,7 +34,7 @@ extension Panel {
         search.searchTextField.addAction(UIAction { [weak search] _ in search?.resignFirstResponder() }, for: .editingDidEndOnExit)
         stack.addArrangedSubview(button("Copy document", "doc.on.doc") { UIPasteboard.general.string = body })
     }
-    static let settingCategories = ["App lock","General","Website fonts", "Website translation","Website dark mode","Reading positions","Saved positions","Website sizing","Desktop browsing","Search engines","Tab manager","Bookmark manager","Startup and sessions","Link behavior","Appearance","Toolbar appearance","Full screen","Gestures","Navigation bar","Device controls","Quick controls","History","About Stay Browser"]
+    static let settingCategories = ["App lock","General","Website fonts", "Website translation","Website dark mode","Reading positions","Saved positions","Website sizing","Desktop browsing","Search engines","Tab manager","Bookmark manager","Startup and sessions","Link behavior","Appearance","Toolbar appearance","Full screen","Gestures","Navigation bar","Device controls","Quick controls","History","About Aeternum Browser"]
     func settingControls(_ root: UIView) -> [(String, UIView)] {
         if let b = root as? UIButton { return [(b.configuration?.title ?? b.title(for: .normal) ?? b.accessibilityLabel ?? "", b)] }
         if let slider = root as? UISlider { return [(slider.accessibilityLabel ?? "", slider)] }
@@ -43,7 +43,7 @@ extension Panel {
         return root.subviews.flatMap { settingControls($0) }
     }
     func renderSettingMatches() {
-        let keywords = ["Website dark mode":"dark light amoled sepia contrast brightness color theme image","Website fonts":"opendyslexic dyslexia reading font typeface size weight spacing", "General":"home start page address", "Search engines":"google duckduckgo bing brave yahoo custom query private", "Tab manager":"tabs pin group grid list drag preview thumbnail", "Bookmark manager":"folder favorite bookmark icon sort", "Startup and sessions":"restore recovery archive scroll launch", "Link behavior":"popup external hyperlink background foreground private long press", "Appearance":"status bar", "Toolbar appearance":"color opacity size border blur haptic", "Full screen":"immersive hide floating scroll", "Gestures":"tap swipe corner", "Navigation bar":"toolbar button action order", "Device controls":"brightness volume flashlight torch orientation battery clock guided access", "Quick controls":"customize reorder hide add brightness presets", "History":"retention delete visits", "About Stay Browser":"privacy terms data collection developer version roadmap"]
+        let keywords = ["Website dark mode":"dark light amoled sepia contrast brightness color theme image","Website fonts":"opendyslexic dyslexia reading font typeface size weight spacing", "General":"home start page address", "Search engines":"google duckduckgo bing brave yahoo custom query private", "Tab manager":"tabs pin group grid list drag preview thumbnail", "Bookmark manager":"folder favorite bookmark icon sort", "Startup and sessions":"restore recovery archive scroll launch", "Link behavior":"popup external hyperlink background foreground private long press", "Appearance":"status bar", "Toolbar appearance":"color opacity size border blur haptic", "Full screen":"immersive hide floating scroll", "Gestures":"tap swipe corner", "Navigation bar":"toolbar button action order", "Device controls":"brightness volume flashlight torch orientation battery clock guided access", "Quick controls":"customize reorder hide add brightness presets", "History":"retention delete visits", "About Aeternum Browser":"privacy terms data collection developer version roadmap"]
         let words = settingsQuery.lowercased().split(whereSeparator: { $0.isWhitespace })
         var found = false
         for category in Self.settingCategories {
@@ -57,7 +57,7 @@ extension Panel {
                 found = true
                 stack.addArrangedSubview(button(name + " · " + category, "magnifyingglass") { [weak self] in
                     guard let s = self else { return }
-                    s.settingsCategory = category == "About Stay Browser" && Self.aboutDocuments.contains(where: { $0.0 == name }) ? "About: " + name : category
+                    s.settingsCategory = category == "About Aeternum Browser" && Self.aboutDocuments.contains(where: { $0.0 == name }) ? "About: " + name : category
                     s.settingFocus = name; s.render()
                 })
             }

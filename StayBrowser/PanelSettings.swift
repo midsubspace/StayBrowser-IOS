@@ -38,7 +38,7 @@ extension Panel {
                 ("Interface", [("Appearance","paintbrush"),("Navigation bar","rectangle.bottomthird.inset.filled"),("Toolbar appearance","slider.horizontal.3"),("Full screen","arrow.up.left.and.arrow.down.right")]),
                 ("Controls", [("Gestures","hand.tap"),("Device controls","sun.max"),("Quick controls","switch.2")]),
                 ("Security", [("App lock","lock")]),
-                ("Information", [("About Stay Browser","info.circle")])
+                ("Information", [("About Aeternum Browser","info.circle")])
             ]
             for (section, items) in sections {
                 heading(section)
@@ -51,7 +51,7 @@ extension Panel {
         heading(category.replacingOccurrences(of: "About: ", with: ""))
         stack.addArrangedSubview(button(category.hasPrefix("About: ") ? "Back to About" : "Back to settings", "chevron.left") { [weak self] in
             guard let self else { return }
-            if category.hasPrefix("About: ") { self.settingsCategory = "About Stay Browser"; self.render(); return }
+            if category.hasPrefix("About: ") { self.settingsCategory = "About Aeternum Browser"; self.render(); return }
             let owner = self.browser
             self.view.endEditing(true)
             self.dismiss(animated: false) { [weak owner] in
@@ -65,7 +65,7 @@ extension Panel {
         if category.hasPrefix("About: ") { if let doc = Self.aboutDocuments.first(where: { "About: " + $0.0 == category }) { renderAboutDocument(doc.0, doc.1) }; return }
         switch category {
         case "App lock": renderAppLock()
-        case "About Stay Browser": renderAbout()
+        case "About Aeternum Browser": renderAbout()
         case "Link behavior": renderCompactLinks()
         case "Bookmark manager":
             heading("Card appearance")

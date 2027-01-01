@@ -3,7 +3,7 @@ import WebKit
 
 extension Panel {
     func renderMainMenu() {
-        heading(browser.currentIsPrivate ? "Stay Browser · Private" : "Stay Browser")
+        heading(browser.currentIsPrivate ? "Aeternum Browser · Private" : "Aeternum Browser")
         let field = UITextField(); field.text = browser.current.url?.absoluteString; field.placeholder = "Search or enter address"
         field.delegate = browser
         field.textColor = .white; field.backgroundColor = UIColor(white: 0.18, alpha: 1); field.borderStyle = .roundedRect

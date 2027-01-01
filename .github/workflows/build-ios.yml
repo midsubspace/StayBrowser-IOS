@@ -1,4 +1,4 @@
-name: Build Stay Browser
+name: Build Aeternum Browser (unsigned)
 on:
   workflow_dispatch:
   push:
@@ -46,6 +46,8 @@ jobs:
         run: node Tests/clipboard-prototype.js
       - name: Run website appearance contract tests
         run: node Tests/website-appearance.js
+      - name: Check Aeternum identity and default homepage
+        run: node Tests/branding-identity.js
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -65,10 +67,12 @@ jobs:
         run: |
           plist="build/Build/Products/Release-iphoneos/StayBrowser.app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.9"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "WebsiteAppearanceFix"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "AeternumTestFlight"
           test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Development"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "1.9"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "9"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = "Aeternum"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$plist")" = "Aeternum Browser"
           test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$plist")" = "26.0"
           for doc in Changelog PlannedFeatures PrivacyPolicy DataCollectionPolicy TermsOfUse KnownIssues Acknowledgments; do
             test -s "build/Build/Products/Release-iphoneos/StayBrowser.app/Documentation/$doc.txt"
