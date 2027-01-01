@@ -214,8 +214,32 @@ jobs:
               result=subprocess.run(['xcrun','altool','--upload-app','--type','ios','--file',ipa,
                   '--apiKey',key_id,'--apiIssuer',issuer],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
               if result.returncode:
-                  # Avoid printing raw authentication or account diagnostics from third-party tools.
-                  raise SystemExit('App Store Connect upload failed; check app record, API key permissions, and Apple account agreements')
+                  diagnostic=result.stdout+'\n'+result.stderr
+                  for secret in (key,key_id,issuer,str(p),key_dir):
+                      diagnostic=diagnostic.replace(secret,'[REDACTED]')
+                  diagnostic=re.sub(r'-----BEGIN [^-]+-----[\s\S]*?-----END [^-]+-----','[REDACTED PEM]',diagnostic)
+                  diagnostic=re.sub(r'\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b','[REDACTED TOKEN]',diagnostic)
+                  diagnostic=re.sub(r'(?im)^.*(?:authorization|bearer |private.key|password|access.token|api.key|credential).*
+              print('App Store Connect accepted the signed TestFlight upload request. Processing and installability require App Store Connect and device verification.')
+          PY
+      - name: Delete ephemeral signing files and keychain
+        if: always()
+        run: |
+          signing="$RUNNER_TEMP/aeternum-signing"
+          if [ -f "$signing/signing.keychain-db" ]; then
+            security delete-keychain "$signing/signing.keychain-db" >/dev/null 2>&1 || true
+          fi
+          if [ -f "$signing/app.plist" ]; then
+            profile=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$signing/app.plist" 2>/dev/null || true)
+            if [ -n "$profile" ]; then
+              rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$profile.mobileprovision" \
+                "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$profile.mobileprovision"
+            fi
+          fi
+          rm -rf "$signing"
+,'[REDACTED AUTH DIAGNOSTIC]',diagnostic)
+                  print(diagnostic[-12000:])
+                  raise SystemExit('App Store Connect upload failed; see sanitized Apple diagnostics above')
               print('App Store Connect accepted the signed TestFlight upload request. Processing and installability require App Store Connect and device verification.')
           PY
       - name: Delete ephemeral signing files and keychain
