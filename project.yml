@@ -22,7 +22,7 @@ targets:
         NSFaceIDUsageDescription: Unlock Stay Browser with Face ID.
         StayBrowserChannel: Development
         StayBrowserMilestone: "1.9"
-        StayBrowserCandidate: "ClipboardPlainTextEditor"
+        StayBrowserCandidate: "WebsiteAppearanceFix"
         StayBrowserReleaseDate: "2026-12-31"
     settings:
       base:

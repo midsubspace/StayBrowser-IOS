@@ -80,11 +80,9 @@ extension Browser {
         else{let key=ObjectIdentifier(current);pendingReading[key]=p;readingExplicit.insert(key);navigate(current,p.url)}
     }
     func applyReadingSize(_ web:WKWebView) {
-        let p=readingPrefs(web);web.pageZoom=CGFloat(p.zoom)/100
-        web.callAsyncJavaScript("""
-        document.getElementById('stay-reading-size')?.remove();
-        if(size!==100){const s=document.createElement('style');s.id='stay-reading-size';s.textContent='html{-webkit-text-size-adjust:'+size+'% !important;}';(document.head||document.documentElement).appendChild(s);}
-        """,arguments:["size":p.text],in:nil,in:.defaultClient,completionHandler:nil)
+        let p=readingPrefs(web); let zoom = CGFloat(p.zoom)/100
+        if web.pageZoom != zoom { web.pageZoom = zoom }
+        applyWebsiteFont(web)
     }
     func applyDesktopPreference(_ web:WKWebView,host:String?) {
         web.configuration.defaultWebpagePreferences.preferredContentMode=readingPrefs(web,host:host).desktop ? .desktop : .recommended
@@ -119,6 +117,7 @@ extension Panel {
             if reload{browser.captureReading(web);browser.applyDesktopPreference(web,host:web.url?.host);web.reload()}
             self.render()
         }
+        if !priv, !readingSiteScope, let host = web.url?.host?.lowercased(), store.sites[host] != nil { aboutText("This website has its own reading preferences. Switch scope to change the active rule.") }
         stack.addArrangedSubview(button(priv ? "Scope: Private tab (temporary)" : readingSiteScope ? "Scope: Current website" : "Scope: Global","globe"){[weak self] in guard let self,!priv else{return};self.readingSiteScope.toggle();self.render()})
         if category=="Reading positions" {
             stack.addArrangedSubview(button(p.automatic ? "Automatic saving: On" : "Automatic saving: Off","clock"){update{$0.automatic.toggle()}})
@@ -128,6 +127,7 @@ extension Panel {
             for n in [7,30,90,365,0]{stack.addArrangedSubview(button(n==0 ? "Keep forever":"Keep "+String(n)+" days",p.days==n ? "checkmark.circle.fill":"circle"){update{$0.days=n}})}
             stack.addArrangedSubview(button("Saved positions manager","bookmark"){[weak self] in self?.settingsCategory="Saved positions";self?.render()})
         }else if category=="Website sizing" {
+            aboutText("Text scaling combines with Website fonts (50–200% total). Y/N story pages use a larger default when no custom site rule is set. Page zoom is separate.")
             for (title,value,isZoom) in [("Text scaling",p.text,false),("Page zoom",p.zoom,true)] {
                 let label=UILabel();label.textColor = .white;label.text=title+": "+String(value)+"%";stack.addArrangedSubview(label)
                 let slider=UISlider();slider.minimumValue=50;slider.maximumValue=200;slider.value=Float(value);slider.accessibilityLabel=title

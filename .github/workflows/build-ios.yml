@@ -44,6 +44,8 @@ jobs:
           /tmp/staybrowser-clipboard-tests
       - name: Run clipboard prototype contract tests
         run: node Tests/clipboard-prototype.js
+      - name: Run website appearance contract tests
+        run: node Tests/website-appearance.js
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -63,7 +65,7 @@ jobs:
         run: |
           plist="build/Build/Products/Release-iphoneos/StayBrowser.app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserMilestone' "$plist")" = "1.9"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "ClipboardPlainTextEditor"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserCandidate' "$plist")" = "WebsiteAppearanceFix"
           test "$(/usr/libexec/PlistBuddy -c 'Print :StayBrowserChannel' "$plist")" = "Development"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "1.9"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "9"

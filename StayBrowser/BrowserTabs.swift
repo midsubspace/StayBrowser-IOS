@@ -46,6 +46,7 @@ extension Browser {
                 guard let s = self, let w = observed else { return }
                 s.recordURL(w)
                 s.updateChrome()
+                if !w.isLoading { s.applyReadingSize(w); s.applyWebsiteDarkMode(w) }
             }
         })
         titleObservations.append(web.observe(\.title, options: [.new]) { [weak self] observed, _ in
@@ -77,6 +78,7 @@ extension Browser {
         selected = index
         applyToolbarVisibility(toolbarVisible)
         for (i, web) in tabs.enumerated() { web.isHidden = i != index }
+        applyReadingSize(current)
         applyWebsiteDarkMode(current)
         updateChrome()
         persistSession()

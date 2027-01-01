@@ -14,7 +14,6 @@ extension Browser {
         let nativeCSS=settings.css(systemDark:systemDark,nativeSupported:true)
         let forcedCSS=settings.css(systemDark:systemDark,nativeSupported:false)
         web.callAsyncJavaScript("""
-            document.getElementById('stay-browser-dark-style')?.remove();
             let native=false;
             if(automatic){
                 const meta=document.querySelector('meta[name="color-scheme"]');
@@ -24,11 +23,8 @@ extension Browser {
                 }
             }
             const css=native?nativeCSS:forcedCSS;
-            if(css&&document.documentElement){
-                const style=document.createElement('style');style.id='stay-browser-dark-style';style.textContent=css;
-                (document.head||document.documentElement).appendChild(style);
-            }
-            """,arguments:["automatic":settings.mode == .automatic,"nativeCSS":nativeCSS,"forcedCSS":forcedCSS],in:nil,in:.defaultClient,completionHandler:nil)
+            """ + "\n" + Self.installAppearanceCSS,
+            arguments:["key":"stay-browser-dark-style","automatic":settings.mode == .automatic,"nativeCSS":nativeCSS,"forcedCSS":forcedCSS],in:nil,in:Self.appearanceWorld,completionHandler:nil)
     }
     func refreshWebsiteDarkMode() { for web in tabs { applyWebsiteDarkMode(web) } }
     func toggleWebsiteDarkMode() {
@@ -68,6 +64,7 @@ extension Panel {
             next.save(browser.defaults); browser.refreshWebsiteDarkMode()
         }
         aboutText("Change website appearance without reloading. Native dark depends on website support. Forced colors may affect complex layouts; use Original to remove the injected styling. Private tabs do not save new site rules.")
+        if !privateMode, !local, let host, store.sites[host] != nil { aboutText("This website has its own appearance rule. Switch scope to the current website to change the active rule.") }
         stack.addArrangedSubview(button("Scope: " + (privateMode ? "Private tab (temporary)" : local ? host ?? "" : "All websites"),"globe") { [weak self] in
             guard let self,host != nil,!privateMode else { return }; self.darkSiteScope.toggle();self.render()
         })

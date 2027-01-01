@@ -124,6 +124,23 @@ check(WebsiteFontStore.load(defaults).effective(host: "example.org").family == "
 check(WebsiteFontStore.load(defaults).effective(host: "other.org").family == "OpenDyslexic", "global font fallback")
 fontFixture.family = "invalid"; check(!fontFixture.valid && fontFixture.css().isEmpty, "invalid font rejected")
 
+let ynFont = WebsiteFontSettings()
+check(WebsiteFontSettings.isYNStory(host:"YN.APP", path:"/chat/example"), "Y/N chat host and path")
+check(!WebsiteFontSettings.isYNStory(host:"yn.app.example.org", path:"/chat/example"), "Y/N rule cannot affect lookalike hosts")
+check(!WebsiteFontSettings.isYNStory(host:"yn.app", path:"/search"), "Y/N rule limited to chat")
+check(ynFont.textScale(reading:100, ynStory:true, explicitSite:false)==120, "Y/N default larger reading size")
+check(ynFont.textScale(reading:100, ynStory:true, explicitSite:true)==100, "explicit original sizing overrides preset")
+check(ynFont.textScale(reading:130, ynStory:true, explicitSite:false)==130, "custom reading size overrides preset")
+check(ynFont.textScale(reading:100, ynStory:false, explicitSite:false)==100, "other websites unchanged")
+let ynCSS = ynFont.sizingCSS(scale:120, ynStory:true)
+check(ynCSS.contains("font-size:20.4px") && ynCSS.contains("p.text-base") && ynCSS.contains("plaintext-only"), "Y/N explicit text sizing")
+var originalFont = WebsiteFontSettings(); originalFont.enabled = true; originalFont.family = "Website Original"; originalFont.size = 120
+check(originalFont.valid && !originalFont.css().contains("font-family"), "preserve website font")
+check(originalFont.textScale(reading:125,ynStory:true,explicitSite:true)==150, "combined scaling")
+check(originalFont.textScale(reading:200,ynStory:true,explicitSite:true)==200, "combined scaling bounded")
+originalFont.lineHeight = 150
+check(originalFont.css().contains("line-height: 1.5") && !originalFont.sizingCSS(scale:120,ynStory:true).contains("line-height:"), "custom line height wins")
+check(ynFont.sizingCSS(scale:120,ynStory:false).contains("text-size-adjust:120%"), "other sites retain text inflation")
 var translationNavigation = NavigationConfiguration.standard()
 translationNavigation.buttons.append(.init(button: .translate, tap: .translate, hold: .originalText))
 check(translationNavigation.save(defaults), "translation navigation saves")

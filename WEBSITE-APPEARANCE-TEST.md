@@ -1,0 +1,7 @@
+# Website appearance candidate — owner test checklist
+- Install in-place, keeping bundle/signing identity. Open a normal Y/N story; compare story text to native app screenshot. Default expected 20.4 CSS px / 28.8px with original Inter font when no explicit font/reading rule exists.
+- Settings > Website fonts > Y/N reading preset. Confirm current-site scope, Website Original, 120%. Change size, family (System or OpenDyslexic), line spacing and then restore Website Original. Confirm new story messages and existing ones use the sizing without a reload; composer remains usable.
+- Website sizing: current-site scope, change text scaling and reset to 100; font and reading percentages combine, total limited to 50–200%. Page zoom changes independently. Check site rule notices; use explicit site font size 100 and reading text 100 to return to original sizing.
+- Website dark mode: use current website scope and test Forced dark, AMOLED, Sepia and Custom colors, then Original. Native dark is a preference, not forced colors. Check normal site remains unchanged by per-site rule.
+- Switch tabs, go back/forward, reopen app and navigate between Y/N chat and non-chat paths. Verify no stylesheet stacking, no unintended changes on another domain.
+- Retest Clipboard Library in Y/N composer, save/paste, normal keyboard, existing history/folders, secure/private exclusions, cookies/tabs. Owner must confirm device results; CI mock tests are not WebKit validation.
