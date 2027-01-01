@@ -17,7 +17,7 @@ struct LocalBackup: Codable {
     static func strip(_ record: BrowserTabRecord) -> BrowserTabRecord {
         var copy = record; copy.interactionState = nil; return copy
     }
-    static func capture(_ browser: Browser) throws -> Self {
+    @MainActor static func capture(_ browser: Browser) throws -> Self {
         browser.persistSession()
         browser.save()
         guard browser.clipboardPrototype.available else { throw ClipError.unavailable }
@@ -94,7 +94,7 @@ struct LocalBackup: Codable {
         try JSONEncoder().encode(operation).write(to: pending, options: [.atomic, .completeFileProtection])
     }
     // Run only before constructing Browser or any persistent web view.
-    static func applyPending(completion: @escaping (String?) -> Void) {
+    @MainActor static func applyPending(completion: @escaping (String?) -> Void) {
         guard FileManager.default.fileExists(atPath: pending.path) else { completion(nil); return }
         do {
             let operation = try JSONDecoder().decode(Operation.self, from: Data(contentsOf: pending))
