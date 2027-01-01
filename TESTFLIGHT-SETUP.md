@@ -1,0 +1,12 @@
+# Aeternum Browser: App Store Connect and TestFlight
+
+1. Create a new **iOS** app record using name **Aeternum Browser**, language **English (U.S.)**, existing registered bundle ID **com.midsubspace.staybrowser**, SKU **aeternum-browser-ios** and the account access level you prefer. Developer-facing account identity is controlled by your Apple developer membership; display it as **MidSubSpace** where Apple permits customization.
+2. Under App Information / version metadata, use subtitle **Always where you left off**. Uploading a TestFlight build does not require submitting the public app version for review.
+3. GitHub secrets already expected: `APPLE_TEAM_ID`, `BUILD_CERTIFICATE_BASE64`, `P12_PASSWORD`, `BUILD_PROVISION_PROFILE_BASE64`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY`. Never copy their values into GitHub issues or chat.
+4. The existing provisioning profile's name remains **Stay Browser App Store**. The new workflow validates Team **H8J66896WZ**, bundle identifier and certificate membership and refuses development/ad-hoc profiles. The legacy name of the profile is not itself a reason to replace it.
+5. After creating the app record, manually run GitHub Actions > **Sign and upload Aeternum to TestFlight** > **Run workflow**. The original **Build Aeternum Browser (unsigned)** pipeline remains available for Sideloadly and is not dependent on distribution secrets.
+6. If the upload succeeds, App Store Connect may still require additional processing, beta details, export-compliance confirmation or agreements. Add an internal TestFlight group/tester and select the processed build. If installation conflicts with Sideloadly, **do not uninstall**; read [migration warnings](SIGNING-MIGRATION.md).
+
+The IPA contains `ITSAppUsesNonExemptEncryption = NO` because the reviewed app relies on operating-system WebKit TLS/HTTPS and standard CommonCrypto PBKDF2 credential hashing, not custom cryptography. This declaration needs review whenever encryption behavior changes. App Store Connect currently requires the app record before uploads. Internal TestFlight distribution is distinct from submitting a public release. For a future public release, finish the screenshots, app privacy answers, age rating, category, App Store metadata and support/privacy URLs. No public submission is included in CI.
+
+The existing infinity/globe app icon is retained for this migration build. An original replacement Aeternum icon can be approved separately without disturbing app data.
