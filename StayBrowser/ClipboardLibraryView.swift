@@ -72,43 +72,54 @@ struct ClipboardLibraryView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if !library.available {
-                    ContentUnavailableView("Clipboard unavailable", systemImage: "externaldrive.badge.exclamationmark",
-                        description: Text("Existing data has not been overwritten. Close and reopen Stay Browser after unlocking your device."))
-                } else {
-                    VStack(spacing: 8) {
-                        filterBar
-                        if filter == .folders {
-                            folderBar
-                        }
-                        if state.layout == "List" {
-                            List {
-                                if filter == .folders {
-                                    ForEach(visibleFolders) { folder in folderRow(folder) }
-                                }
-                                ForEach(entries) { entry in entryRow(entry) }
-                                if entries.isEmpty && (filter != .folders || visibleFolders.isEmpty) { emptyView }
-                            }
-                            .listStyle(.plain)
-                        } else {
-                            ScrollView {
-                                if filter == .folders {
-                                    ForEach(visibleFolders) { folder in folderRow(folder).padding(.horizontal) }
-                                }
-                                LazyVGrid(columns: state.layout == "Grid" ? [GridItem(.adaptive(minimum: 150), spacing: 12)] : [GridItem(.flexible())], spacing: 12) {
-                                    ForEach(entries) { entry in entryCard(entry) }
-                                }
-                                .padding()
-                                if entries.isEmpty && (filter != .folders || visibleFolders.isEmpty) { emptyView }
-                            }
-                        }
-                        Text("\(entries.count) shown · \(state.entries.count) total")
-                            .font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
-                    }
-                    .searchable(text: $query, prompt: "Search text, names, tags or folders")
-                }
+            finalContent
+        }
+        .preferredColorScheme(.dark)
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { copied = false }
+        }
+    }
+    @ViewBuilder private var libraryContent: some View {
+        if !library.available {
+            ContentUnavailableView("Clipboard unavailable", systemImage: "externaldrive.badge.exclamationmark",
+                description: Text("Existing data has not been overwritten. Close and reopen Stay Browser after unlocking your device."))
+        } else {
+            VStack(spacing: 8) {
+                filterBar
+                if filter == .folders { folderBar }
+                if state.layout == "List" { entryList } else { entryGrid }
+                Text("\(entries.count) shown · \(state.entries.count) total")
+                    .font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
             }
+            .searchable(text: $query, prompt: "Search text, names, tags or folders")
+        }
+    }
+    private var entryList: some View {
+        List {
+            if filter == .folders {
+                ForEach(visibleFolders) { folder in folderRow(folder) }
+            }
+            ForEach(entries) { entry in entryRow(entry) }
+            if entries.isEmpty && (filter != .folders || visibleFolders.isEmpty) { emptyView }
+        }.listStyle(.plain)
+    }
+    private var gridColumns: [GridItem] {
+        if state.layout == "Grid" { return [GridItem(.adaptive(minimum: 150), spacing: 12)] }
+        return [GridItem(.flexible())]
+    }
+    private var entryGrid: some View {
+        ScrollView {
+            if filter == .folders {
+                ForEach(visibleFolders) { folder in folderRow(folder).padding(.horizontal) }
+            }
+            LazyVGrid(columns: gridColumns, spacing: 12) {
+                ForEach(entries) { entry in entryCard(entry) }
+            }.padding()
+            if entries.isEmpty && (filter != .folders || visibleFolders.isEmpty) { emptyView }
+        }
+    }
+    private var navigationContent: some View {
+        libraryContent
             .navigationTitle("Clipboard Library")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -128,6 +139,9 @@ struct ClipboardLibraryView: View {
                     }
                 }
             }
+    }
+    private var editorContent: some View {
+        navigationContent
             .sheet(item: $selectedEntry) { draft in
                 ClipEntryEditor(library: library, draft: draft)
             }
@@ -135,6 +149,9 @@ struct ClipboardLibraryView: View {
                 ClipFolderEditor(library: library, draft: draft)
             }
             .sheet(isPresented: $settings) { retentionView }
+    }
+    private var deletionContent: some View {
+        editorContent
             .alert("Delete entry?", isPresented: Binding(get: { deletingEntry != nil }, set: { if !$0 { deletingEntry = nil } }), presenting: deletingEntry) { entry in
                 Button("Delete", role: .destructive) { library.update { $0.entries.removeAll { $0.id == entry.id } }; deletingEntry = nil }
                 Button("Cancel", role: .cancel) { deletingEntry = nil }
@@ -147,6 +164,9 @@ struct ClipboardLibraryView: View {
                 Button("Clear", role: .destructive) { library.update { $0.entries.removeAll { !$0.protected } } }
                 Button("Cancel", role: .cancel) {}
             } message: { Text("Saved, favorited and pinned entries will be kept.") }
+    }
+    private var backupContent: some View {
+        deletionContent
             .alert("Export contains clipboard text", isPresented: $exportWarning) {
                 Button("Export JSON") {
                     do { backup = ClipboardBackupDocument(data: try state.encoded()); exporting = true }
@@ -158,6 +178,9 @@ struct ClipboardLibraryView: View {
                 Button("Choose JSON file") { importing = true }
                 Button("Cancel", role: .cancel) {}
             } message: { Text("The file will merge with your library. Existing IDs and settings win; invalid files are rejected.") }
+    }
+    private var fileContent: some View {
+        backupContent
             .fileExporter(isPresented: $exporting, document: backup, contentType: .json, defaultFilename: "StayBrowser-Clipboard") { result in
                 backup = nil
                 if case .failure = result { library.errorMessage = "Could not export clipboard backup." }
@@ -173,17 +196,15 @@ struct ClipboardLibraryView: View {
                     library.update { try $0.merge(imported) }
                 } catch { library.errorMessage = "Could not import this backup. Existing data is unchanged." }
             }
+    }
+    private var finalContent: some View {
+        fileContent
             .alert("Clipboard Library", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
                 Button("OK", role: .cancel) { library.errorMessage = nil }
             } message: { Text(library.errorMessage ?? "") }
             .overlay(alignment: .bottom) {
                 if copied { Text("Copied. Use Paste in your field.").font(.subheadline).padding(12).background(.regularMaterial, in: Capsule()).padding(.bottom, 24) }
             }
-        }
-        .preferredColorScheme(.dark)
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active { copied = false }
-        }
     }
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
