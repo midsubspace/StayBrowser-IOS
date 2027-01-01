@@ -142,20 +142,27 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          ipa="$RUNNER_TEMP/AeternumExport/StayBrowser.ipa"
-          test -f "$ipa" || { echo "Expected signed IPA not exported"; exit 1; }
+          shopt -s nullglob
+          ipas=("$RUNNER_TEMP/AeternumExport/"*.ipa)
+          test "${#ipas[@]}" -eq 1 || { echo "Expected exactly one exported IPA"; exit 1; }
+          ipa="${ipas[0]}"
+          echo "AETERNUM_IPA=$ipa" >> "$GITHUB_ENV"
           unzip -tq "$ipa"
           mkdir -p "$RUNNER_TEMP/AeternumVerify"
           ditto -x -k "$ipa" "$RUNNER_TEMP/AeternumVerify"
-          app="$RUNNER_TEMP/AeternumVerify/Payload/StayBrowser.app"
-          test -s "$app/StayBrowser"
+          apps=("$RUNNER_TEMP/AeternumVerify/Payload/"*.app)
+          test "${#apps[@]}" -eq 1 || { echo "Expected exactly one app"; exit 1; }
+          app="${apps[0]}"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          test -s "$app/$executable"
+          export AETERNUM_VERIFY_APP="$app"
           codesign --verify --deep --strict "$app"
           codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/AeternumEntitlements.plist" 2>/dev/null
           python3 - <<'PY'
           import os,plistlib
           from pathlib import Path
           root=Path(os.environ['RUNNER_TEMP'])
-          app=root/'AeternumVerify/Payload/StayBrowser.app'
+          app=Path(os.environ['AETERNUM_VERIFY_APP'])
           info=plistlib.loads((app/'Info.plist').read_bytes())
           ent=plistlib.loads((root/'AeternumEntitlements.plist').read_bytes())
           team=os.environ['APPLE_TEAM_ID']
@@ -203,7 +210,7 @@ jobs:
               if checked.returncode: raise SystemExit('Invalid P8 private key')
               env=os.environ.copy()
               env['API_PRIVATE_KEYS_DIR']=key_dir
-              ipa=str(Path(os.environ['RUNNER_TEMP'])/'AeternumExport/StayBrowser.ipa')
+              ipa=os.environ['AETERNUM_IPA']
               result=subprocess.run(['xcrun','altool','--upload-app','--type','ios','--file',ipa,
                   '--apiKey',key_id,'--apiIssuer',issuer],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
               if result.returncode:
