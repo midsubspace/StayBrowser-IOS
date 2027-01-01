@@ -172,6 +172,9 @@ jobs:
           assert info['CFBundleShortVersionString']=='1.9'
           assert info['CFBundleVersion']==os.environ['AETERNUM_BUILD_NUMBER']
           assert info.get('ITSAppUsesNonExemptEncryption') is False
+          required={'UIInterfaceOrientationPortrait','UIInterfaceOrientationPortraitUpsideDown','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'}
+          assert set(info.get('UISupportedInterfaceOrientations~ipad',[])) == required, 'Missing iPad orientations (Apple 90474)'
+          assert 'UIInterfaceOrientationPortrait' in info.get('UISupportedInterfaceOrientations',[]), 'Missing iPhone orientations'
           assert ent.get('application-identifier')==team+'.com.midsubspace.staybrowser'
           assert ent.get('com.apple.developer.team-identifier')==team
           assert not ent.get('get-task-allow',False)

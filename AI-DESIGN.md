@@ -36,3 +36,6 @@ User-facing name Aeternum Browser, Home Screen Aeternum, developer MidSubSpace, 
 
 ### New handoff rules
 Baseline owner-accepted unsigned Build 102, iOS 26+, version 1.9. Keep repo, Xcode target/scheme, bundle identifier, Keychain service `StayBrowser.standardLock.v1`, UserDefaults keys, ClipboardStore path and WKWebView storage. Unsigned build-ios.yml runs on push; separate testflight.yml runs only by manual workflow_dispatch. Reuse Iter Vitae's signing certificate, API key and profile checking (single app, no widgets). Expected named profile is Stay Browser App Store. Signed build numbers start strictly after 102. Do not expose secrets, submit for public review, or tell the owner to uninstall old Sideloadly app. Check Apple TestFlight upload processing, test real iPhone and preserve all existing roadmap items.
+
+## TestFlight run 4 rejection
+Apple 90474: missing iPad orientations. Added explicit iPhone and all four iPad orientations and signed IPA preflight assertions. Signing and authentication passed. Apple warning 90725 requires iOS 27 SDK starting April 2027; plan SDK upgrade before deadline. Rotation and multitasking need device testing. Unsigned workflow is manual-only.

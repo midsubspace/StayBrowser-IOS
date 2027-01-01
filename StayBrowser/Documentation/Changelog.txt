@@ -1,3 +1,5 @@
+TestFlight candidate: corrected Apple 90474 by declaring supported iPhone/iPad orientations; signed IPA verification now checks them. Upload and device rotation testing pending.
+
 # 1.9 | Development | Aeternum branding and signed TestFlight workflow | January 1, 2027
 
 ## January 1, 2027: Aeternum Browser rebrand and TestFlight
