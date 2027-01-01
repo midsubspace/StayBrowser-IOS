@@ -43,7 +43,8 @@ struct LocalBackup: Codable {
         func decode<T: Decodable>(_ type: T.Type, _ key: String) throws -> T? {
             guard let value = values[key] else { return nil }
             guard let data = value as? Data else { throw Self.invalid() }
-            return try decoder.decode(type, from: data)
+            do { return try decoder.decode(type, from: data) }
+            catch { throw NSError(domain: "AeternumBackup", code: 2, userInfo: [NSLocalizedDescriptionKey: "Backup validation failed for " + key + ". Existing data has not been replaced."]) }
         }
         if let session = try decode(BrowserSessionRecord.self, "structuredSession.v1") {
             guard BrowserStorage.validSession(session), session.tabs.count <= 500, session.tabs.allSatisfy({ $0.interactionState == nil }) else { throw Self.invalid() }
@@ -56,8 +57,8 @@ struct LocalBackup: Codable {
         if let items = try decode([BrowserTabRecord].self, "startupArchive.v1"), !items.allSatisfy({ BrowserStorage.validURL($0.url) && $0.interactionState == nil }) { throw Self.invalid() }
         if let items = try decode([ClosedTab].self, "recentlyClosed.v1"), !items.allSatisfy({ BrowserStorage.validURL($0.record.url) && $0.record.interactionState == nil }) { throw Self.invalid() }
         if let reading = try decode(ReadingStore.self, "readingPositions.v1"), !reading.global.valid || !reading.sites.values.allSatisfy({ $0.valid }) || !reading.positions.allSatisfy({ $0.valid }) { throw Self.invalid() }
-        _ = try decode(WebsiteFontSettings.self, "websiteFonts.v1")
-        _ = try decode(WebsiteDarkSettings.self, "websiteDark.v1")
+        if let fonts = try decode(WebsiteFontStore.self, "websiteFonts.v1"), !fonts.global.valid || !fonts.sites.values.allSatisfy({ $0.valid }) { throw Self.invalid() }
+        if let dark = try decode(WebsiteDarkStore.self, "websiteDark.v1"), !dark.global.valid || !dark.sites.values.allSatisfy({ $0.valid }) { throw Self.invalid() }
         _ = try decode(NavigationConfiguration.self, "navigationConfiguration.v1")
         _ = try decode(ToolbarAppearance.self, "toolbarAppearance.v1")
         if let home = values["home"], !(home is String && BrowserStorage.validURL(home as! String)) { throw Self.invalid() }
