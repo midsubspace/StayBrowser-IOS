@@ -11,3 +11,10 @@ Build status: Development; CI and owner device validation pending. Install over 
 
 ## Build 99 long-press regression retest
 Use the same normal website and ordinary text box that worked in Build 97. Test caret-only long press and selected-text menu; check Clipboard Library, direct recent entries, Paste Recent/Favorite and Save to Clipboard Library. Test empty library separately without deleting real history (e.g. a disposable test install). Check native Search/address field, textarea, and exclusions. Owner confirmation pending.
+
+
+## Plain-text editor compatibility retest
+- In a normal Y/N story chat (not private), focus the message bar. Long-press at a caret and check Clipboard Library/Paste Recent or Favorite; swipe/tap the edit menu arrow if needed. Do not publish the private story link.
+- Paste a disposable saved single-line entry and a multiline Unicode entry, check the composer content and normal typing/undo; do not send the message. Select a word and replace it; explicitly save a selection and confirm persistence after relaunch.
+- Verify Apple Cut/Copy/Paste still work. If insertion is rejected, use Copy for manual Paste. Verify no wrong-field insertion after focus changes, selection changes, navigation or backgrounding.
+- Retest ordinary text fields, textareas, password/OTP, private tabs and excluded rich contenteditable/frame editors. No owner pass claimed until observed.

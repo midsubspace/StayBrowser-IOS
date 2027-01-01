@@ -231,47 +231,88 @@ final class ClipboardPrototypeWebView: WKWebView {
     }
 
     // Isolated content world; no user content is interpolated into executable JS.
-    // Deliberately only main-document plain text inputs and textareas for Stage 1.
+    // Only main-document text controls and explicitly plaintext-only editors.
     // No frame/shadow traversal, no auto-capture, no password/credential fields.
     private static let script = """
     const e = document.activeElement;
     const abort = () => { globalThis.stayClipboardTarget = null; return "blocked"; };
+    const plainEditor = element => element instanceof HTMLElement &&
+        element.contentEditable === "plaintext-only" && element.isContentEditable;
     const safe = element => {
         if (!element || !document.hasFocus() || document.visibilityState !== "visible" ||
             element.getRootNode() !== document || !element.isConnected ||
-            element.matches(":disabled") || element.readOnly) return false;
-        if (!(element instanceof HTMLTextAreaElement ||
-            (element instanceof HTMLInputElement && ["text", "search", "url"].includes(element.type)))) return false;
-        const hints = ["autocomplete", "name", "id", "placeholder", "aria-label"]
+            element.matches(":disabled") || element.readOnly ||
+            element.getAttribute("aria-disabled") === "true" ||
+            element.getAttribute("aria-readonly") === "true") return false;
+        const control = element instanceof HTMLTextAreaElement ||
+            (element instanceof HTMLInputElement && ["text", "search", "url"].includes(element.type));
+        if (!control && !plainEditor(element)) return false;
+        const hints = ["autocomplete", "name", "id", "placeholder", "aria-label", "aria-placeholder", "data-placeholder", "inputmode"]
             .map(key => element.getAttribute(key) || "").join(" ");
         if (/pass(word|code)?|credential|secret|token|one.?time|otp|pin|cvv|cvc|cc-|credit.?card|security.?code|auth|ssn/i.test(hints)) return false;
-        if (element.form && element.form.querySelector('input[type="password"]')) return false;
-        return Number.isInteger(element.selectionStart) && Number.isInteger(element.selectionEnd);
+        const form = element.form || element.closest("form");
+        if (form && form.querySelector('input[type="password"]')) return false;
+        if (control) return Number.isInteger(element.selectionStart) && Number.isInteger(element.selectionEnd);
+        // Reject nested editing hosts, embedded widgets and noneditable islands.
+        return !element.parentElement?.isContentEditable &&
+            !element.querySelector('input, textarea, select, iframe, [contenteditable], [role="textbox"]');
     };
-    if (!safe(e)) return abort();
+    const snapshot = element => {
+        if (!safe(element)) return null;
+        if (!plainEditor(element)) {
+            if (element.value.length > 65536) return null;
+            return { kind:"control", value:element.value, start:element.selectionStart,
+                end:element.selectionEnd, collapsed:element.selectionStart === element.selectionEnd,
+                multiline:element instanceof HTMLTextAreaElement };
+        }
+        const sel = document.getSelection();
+        if (!sel || sel.rangeCount !== 1) return null;
+        const range = sel.getRangeAt(0);
+        if (!element.contains(range.startContainer) || !element.contains(range.endContainer) ||
+            !element.contains(sel.anchorNode) || !element.contains(sel.focusNode)) return null;
+        const value = element.innerText;
+        // Include DOM structure in the snapshot so changed line breaks or nodes invalidate it.
+        const markup = element.innerHTML;
+        if (typeof value !== "string" || value.length > 65536 || markup.length > 262144) return null;
+        return { kind:"editor", value, markup, startNode:range.startContainer, endNode:range.endContainer,
+            start:range.startOffset, end:range.endOffset, anchor:sel.anchorNode,
+            focus:sel.focusNode, anchorOffset:sel.anchorOffset, focusOffset:sel.focusOffset,
+            collapsed:range.collapsed, multiline:true };
+    };
+    const same = (a,b) => !!a && !!b && a.kind === b.kind && a.value === b.value &&
+        a.markup === b.markup && a.startNode === b.startNode && a.endNode === b.endNode &&
+        a.start === b.start && a.end === b.end && a.anchor === b.anchor &&
+        a.focus === b.focus && a.anchorOffset === b.anchorOffset && a.focusOffset === b.focusOffset &&
+        a.collapsed === b.collapsed && a.multiline === b.multiline;
+    const now = snapshot(e);
+    if (!now) return abort();
     if (operation === "probe") {
-        if (e.value.length > 65536) return abort();
-        globalThis.stayClipboardTarget = { element: e, token, start: e.selectionStart,
-            end: e.selectionEnd, value: e.value, expires: Date.now() + 30000 };
+        globalThis.stayClipboardTarget = { element:e, token, snapshot:now, expires:Date.now()+30000 };
         setTimeout(() => { if (globalThis.stayClipboardTarget?.token === token) globalThis.stayClipboardTarget = null; }, 30000);
-        return (e.selectionStart === e.selectionEnd ? "caret" : "selection") + (e instanceof HTMLTextAreaElement ? "-multiline" : "");
+        return (now.collapsed ? "caret" : "selection") + (now.multiline ? "-multiline" : "");
     }
     const s = globalThis.stayClipboardTarget;
     globalThis.stayClipboardTarget = null;
-    if (!s || s.token !== token || s.element !== e || Date.now() > s.expires ||
-        s.start !== e.selectionStart || s.end !== e.selectionEnd || s.value !== e.value) return "blocked";
+    if (!s || s.token !== token || s.element !== e || Date.now() > s.expires || !same(s.snapshot, now)) return "blocked";
     if (operation === "copy" || operation === "manage") return "ok";
     if (operation === "save") {
-        if (s.start === s.end || s.end - s.start > 8192) return "blocked";
-        return "saved:" + e.value.slice(s.start, s.end);
+        if (now.collapsed) return "blocked";
+        const selected = now.kind === "editor" ? document.getSelection().toString() : now.value.slice(now.start, now.end);
+        if (!selected || selected.length > 8192) return "blocked";
+        return "saved:" + selected;
     }
     if (operation !== "insert" || typeof payload !== "string" || payload.length > 8192 ||
         (e instanceof HTMLInputElement && /[\\r\\n]/.test(payload))) return "blocked";
-    if (e.maxLength >= 0 && e.value.length - (s.end - s.start) + payload.length > e.maxLength) return "blocked";
+    if (now.kind === "editor") {
+        // Use the browser's text-editing command (not HTML or synthetic keystrokes).
+        // Legacy public DOM API; preserves native editing/undo where supported.
+        // If rejected, never fall back to writing innerHTML or mutating editor nodes.
+        return document.execCommand("insertText", false, payload) ? "ok" : "blocked";
+    }
+    if (e.maxLength >= 0 && e.value.length - (now.end - now.start) + payload.length > e.maxLength) return "blocked";
     const before = new InputEvent("beforeinput", {bubbles:true, cancelable:true, inputType:"insertText", data:payload});
-    if (!e.dispatchEvent(before) || !safe(e) || document.activeElement !== e ||
-        e.value !== s.value || e.selectionStart !== s.start || e.selectionEnd !== s.end) return "blocked";
-    e.setRangeText(payload, s.start, s.end, "end");
+    if (!e.dispatchEvent(before) || document.activeElement !== e || !same(now, snapshot(e))) return "blocked";
+    e.setRangeText(payload, now.start, now.end, "end");
     e.dispatchEvent(new InputEvent("input", {bubbles:true, inputType:"insertText", data:payload}));
     return "ok";
     """
