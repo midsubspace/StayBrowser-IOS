@@ -45,3 +45,6 @@ Owner decision: iPhone-only distribution supersedes the previous iPad orientatio
 
 ## 1.9.1 experimental: Icon customization
 Owner confirmed TestFlight 1.9 (107) installed over sideloaded app with all data including clipboard history retained. New vector ouroboros compass icon family: Gold default, seven alternate colors, Appearance previews, native iOS icon switching. Vector artwork is an approximation of the generated mockups, not the original raster artwork. TestFlight and unsigned workflows remain manual. Settings overhaul remains planned. Device testing pending.
+
+
+1.9.1 experimental: local portable backup and restore, plus full browser wipe. Operations queued until cold launch before Browser creation. Explicit allowlist, versioned format, clipboard validation, private tabs and opaque WebKit interaction state excluded. Unencrypted export; cookies and App Lock not transferable. Restore replaces supported data; manually export safety backup first. Wipe requires App Lock disabled and typed WIPE. Separate Dev bundle deferred until owner testing. Selective wipe and encrypted exports remain planned.

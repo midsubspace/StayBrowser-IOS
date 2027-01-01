@@ -23,6 +23,7 @@ final class Panel: UIViewController {
     var settingScroll: UIScrollView?
     var tabDropTargets: UIStackView?
     var tabDragActive = false
+    var backupExportURL: URL?
     var settingsOnly = false
     var settingsCategory: String? = nil
     var brightnessOnly = false

@@ -13,10 +13,23 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let w = UIWindow(frame: UIScreen.main.bounds)
-        w.rootViewController = Browser()
+        let loading = UIViewController()
+        loading.view.backgroundColor = .black
+        w.rootViewController = loading
         w.makeKeyAndVisible()
         window = w
-        AppLock.shared.lock()
+        LocalBackup.applyPending { message in
+            let browser = Browser()
+            w.rootViewController = browser
+            AppLock.shared.lock()
+            if let message {
+                DispatchQueue.main.async {
+                    let alert = UIAlertController(title: "Backup & Restore", message: message, preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: "OK", style: .default))
+                    browser.present(alert, animated: true)
+                }
+            }
+        }
         return true
     }
 }
