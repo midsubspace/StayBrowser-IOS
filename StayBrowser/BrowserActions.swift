@@ -110,6 +110,7 @@ extension Browser {
         case .readingManager: showReadingSettings("Saved positions")
         case .websiteSizing: showReadingSettings("Website sizing")
         case .desktopMode: captureReading(current);changeReadingPrefs(current,site:true){$0.desktop.toggle()};applyDesktopPreference(current,host:current.url?.host);current.reload()
+        case .clipboard: showClipboardLibrary(from: self)
         case .none: break
         case .brightness:
             let panel = Panel(browser: self)

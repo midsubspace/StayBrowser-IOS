@@ -23,3 +23,6 @@ Reading anchors are approximate and translated or dynamic content can shift posi
 
 # 1.9 Stage 1 Clipboard prototype
 Experimental native and WebKit menu placement; may require tapping the edit menu arrow. Only main-document plain text inputs and textareas supported; rich editors and embedded frames intentionally excluded. Site JavaScript can block or alter edits, and undo behavior needs device validation. Sensitive-field heuristics are conservative but cannot identify all custom credential widgets. Temporary memory only; no history persistence. If direct insertion is blocked, use Copy for manual Paste on an eligible field and then Apple's Paste. No stable designation until owner testing.
+
+# Stage 2 clipboard library
+The Stage 1 temporary fixture entries are no longer included. Capture is deliberately explicit. Text/URL only; unsupported web editors use native manual Paste. Direct menu lists are limited to 20 items per group/folder and 20 folders for responsiveness; use the manager for the complete library. Selecting Manage Library may dismiss the search alert; use Copy then re-open the target for manual paste. Separate biometric gate and automatic capture are not implemented. No forensic deletion guarantee; already exported files and system pasteboard may retain text outside library control. Device testing pending.
